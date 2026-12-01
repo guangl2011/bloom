@@ -1,10 +1,12 @@
 # Bloom Service-First Platform Spec
 
-> **Version: v3.1** — see [CHANGELOG.md](./CHANGELOG.md) for revision history.
+> **Version: v3.2** — see [CHANGELOG.md](./CHANGELOG.md) for revision history.
 > Revisions during development are explicit new versions with changelog entries — never silent edits.
 > CI note: any PR that modifies files under `docs/spec/` must include a CHANGELOG entry.
 
 **Source of truth:** the approved blueprint "Bloom v1.0→v2.0 Service-First Platform Spec" (art_SL0wUCva), Spotlize · Bloom · Spec v3.1, per Richard Lu's v3.1 review. The four predecessor documents (PRD v1.0, Roadmap v2.2, Architecture PRD v1.0, 增值服务包) are superseded on sequencing only — their architecture constraints carry over.
+
+**v3.2 (2026-12-01):** Agent 01 redefined as the **Intent Signal Agent** (Buyer Intent Library input → Deepline / treg.to monitoring → route to Outreach or ICP Discovery), and the ops dashboard information architecture is set by the product design page [`docs/design/bloom-dashboard.html`](../design/bloom-dashboard.html). Spec-only revision — implementation follows in separate PRs (see CHANGELOG).
 
 ---
 
@@ -32,7 +34,7 @@ D1–D2 are documents; D3–D7 are the platform, in build order.
 |---|---|---|
 | D1 | Initial document v3.0 | `docs/CHARTER.md` + Obvious artifact: five-layer platform, six agents unchanged; commercial sequence rewritten service-first; package→module mapping; v1.0/v2.0 boundary incl. Mastra plan |
 | D2 | Customer intake template | 8-sheet workbook (公司概况 / 产品线与出口 / 目标市场与区域 / 竞争对手 / 关键词与信号 / ICP与线索标准 / 交付与审批 / 字段映射 internal); in-repo `templates/customer-intake.xlsx` |
-| D3 | v1.0 platform | Monorepo per PRD §9; six agents behind AgentInterface on Hermes + Obvious runtime; Agent/Workflow/Tool/Approval interfaces + swappable ScanEngineInterface (Obvious primary, Deepline fallback); intake-driven versioned YAML workflow config; internal lead scoring; LLM/email/CRM adapters; Next.js ops dashboard; internal credit accounting |
+| D3 | v1.0 platform | Monorepo per PRD §9; six agents behind AgentInterface on Hermes + Obvious runtime; Agent/Workflow/Tool/Approval interfaces + swappable ScanEngineInterface (Deepline / treg.to, config-selected — v3.2); intake-driven versioned YAML workflow config; internal lead scoring; LLM/email/CRM adapters; Next.js ops dashboard; internal credit accounting |
 | D4 | Cloud deployment | Terraform + Docker Compose per-customer project `bloom-<customer>-prod` (Cloud Run, Supabase/Cloud SQL Postgres + pgvector, Secret Manager, Cloud Logging); deploy adapter isolates provider |
 | D5 | Reference customer | Synthetic Lead Generation Pro customer: intake → config → full pipeline run with no real sends, committed under `deployments/reference/` |
 | D6 | v2.0 design note | `docs/V2-MULTITENANT.md`: workspace_id enforcement, RBAC, Stripe/Paddle billing, shared deploy, Mastra behind AgentInterface — designed, not built |
@@ -45,11 +47,11 @@ D1–D2 are documents; D3–D7 are the platform, in build order.
 One engine, two deployment shapes, deliberately simple v1.0 stack:
 
 - **Runtime:** Hermes with Obvious as the automation runtime. Obvious scheduled tasks carry rrule schedules and webhook triggers — cron, retries, and audit live there. **Mastra is a v2.0 upgrade** behind AgentInterface; the interface is the compatibility plan.
-- **Scan engines:** swappable ScanEngineInterface — **Obvious primary, Deepline fallback** (deepline.com/docs). **No Visible API; no Apify/Tinyfish crawlers** — precision too low for purchase-signal work per the v3.1 review.
+- **Intent monitoring (v3.2):** purchase-signal monitoring runs through third-party APIs — **Deepline** (deepline.com/docs) **or treg.to** — behind the swappable ScanEngineInterface; which one is primary is config, never agent code. Monitoring covers two sources: **market channels** and the customer's **existing CRM** (read-only). The agent's input is the **Buyer Intent Library** — curated buyer-intent queries by industry, buying stage and geo. Obvious remains the automation runtime (schedules, retries, audit). **No Visible API; no Apify/Tinyfish crawlers** — precision too low for purchase-signal work per the v3.1 review.
 - **Deployment shape:** single-tenant per customer. Isolation trivially absolute (own cloud project), failures cannot cascade, customization is per-deployment config. Price: three stacks to operate; mitigated by keeping per-customer state in one `intake.json`-driven config. When operating cost dominates (5–10 customers), that is the trigger to ship v2.0.
 - **Business logic** lives in the Bloom service layer, never inside a runtime framework.
 
-### Reference workflow config (v3.1)
+### Reference workflow config (v3.2)
 
 ```yaml
 customer: reference-medspa
@@ -59,11 +61,17 @@ workflow:
     schedule: "0 6 1 * *"      # monthly brief — module A cadence
     keywords: ${intake.keywords.monitor}
     regions: ${intake.markets.regions}
-  purchase_signals:
+  purchase_signals:            # Agent 01 — Intent Signal Agent
     schedule: "0 6 * * 1"      # weekly push
+    input: buyer_intent_library
+    sources: [market_channels, crm]   # crm = read-only match against existing accounts
     engine:
-      primary: obvious         # Obvious platform research run
-      fallback: deepline       # swap point is config, not code
+      primary: deepline        # third-party monitoring API
+      fallback: treg_to        # swap point is config, not code
+    min_intent_score: 65
+    routing:
+      crm_match: outreach      # existing CRM account → Outreach automation (approval-gated send)
+      no_match: icp_discovery  # new company → ICP Discovery for new leads
     max_signals_per_period: 50
   lead_scoring:
     model: internal_v1         # in-repo scoring model, tuned per customer
@@ -83,20 +91,34 @@ version: 3                      # every config change versioned, audit-logged
 
 ---
 
-## 4. Agent roster (unchanged from Architecture PRD)
+## 4. Agent roster (v3.2 — Agent 01 redefined)
 
 | Agent | v1.0 mission | Tools / adapters | Hard boundary |
 |---|---|---|---|
-| Revenue Intelligence | Market map, competitor scan, keyword/intent clusters, opportunity scoring; monthly brief (A), quarterly trends (C), weekly purchase-signal scan | Scan-engine adapter (Obvious primary, Deepline fallback); llm-router | No outreach, no CRM writes, no execution |
-| ICP | Turns intake ICP sheet into internal scoring model tuning | Internal scoring model (`internal_v1`) | No outreach or ad execution |
+| 01 · Intent Signal | Takes the **Buyer Intent Library** as input; monitors live purchase signals across market channels and the existing CRM; scores each signal (≥ 65, comparison/decision stage); **routes** it — existing CRM account → Outreach automation, new company → ICP Discovery. Research-stage signals stay on watch. Also runs the monthly brief (A) and quarterly trends (C) | Scan-engine adapter (Deepline or treg.to, config-selected); CRM adapter read-only; llm-router | No sends, no CRM writes, no execution — routing only hands work to the next agent |
+| 02 · ICP Discovery | Turns intake ICP sheet into internal scoring model tuning; discovers and scores new companies routed from Intent Signal | Internal scoring model (`internal_v1`) | No outreach or ad execution |
 | Lead | Discovers and scores companies/contacts to quota (50/mo Lead Pro), enriches (Apollo), maintains lead pool | Consumes ICP-tuned scores; feeds Outreach drafts | No auto-contact, no direct CRM updates |
 | Outreach | Drafts email sequences, queues for approval, executes approved sends; cadences on Obvious tasks | Email adapter; approval-queued crm-write | Nothing sends without a human approval decision |
 | Ad | Read-only ad account status + campaign recommendations | Read-only adapters | Never spends or modifies campaigns in v1.0 |
 | Conversion | Tracks opportunities via approval-queued CRM writes, attributes closed revenue to originating signal | Approval gate only | No CRM record modified without sign-off |
 
-**Package → module mapping:** Intelligence Starter activates Revenue Intelligence + ICP. Lead Generation Pro adds Lead, Outreach, Conversion (ads recommendations optional per intake). A customer never gets an agent their package didn't buy — the workflow config omits those blocks and the dashboard hides them.
+Agents 03–06 (Lead, Outreach, Ad, Conversion) are unchanged. Outreach additionally accepts signals routed directly from Intent Signal for existing CRM accounts; every send still requires a human approval decision.
+
+**Package → module mapping:** Intelligence Starter activates Intent Signal + ICP Discovery. Lead Generation Pro adds Lead, Outreach, Conversion (ads recommendations optional per intake). A customer never gets an agent their package didn't buy — the workflow config omits those blocks and the dashboard hides them.
 
 > **Approval gates (hard invariant):** email send · CRM write · ad budget change · bulk scan · large export · high-cost model call · connect to customer production systems — enforced in the ApprovalInterface for every agent, every version, v1.0 and v2.0 alike. Never configurable off.
+
+### 4.1 Dashboard information architecture (v3.2)
+
+Reference design: [`docs/design/bloom-dashboard.html`](../design/bloom-dashboard.html) (light theme, Activation Orange `#F97316`). Navigation is a **left sidebar only** — no top navigation bar. Groups expand on click:
+
+| Group | Items |
+|---|---|
+| Dashboard | Overview · Pipeline · Agents |
+| Revenue Workforce | Intent Signal · ICP Discovery · Lead · Outreach · Ad · Conversion |
+| Bottom-left | Settings (ICP Config · Integrations · Credits & Billing) · User menu (Profile · Language EN / 中文 · Sign out) |
+
+Each Revenue Workforce page maps to one agent and shows its approval gate (Approve / Review / Reject) where the agent has one. No AI-visibility / market-map screen in the product UI. Product docs (architecture, full spec) are not part of the product navigation.
 
 ---
 
@@ -141,7 +163,7 @@ Eight sheets; every field has instructions, examples, required flag. English and
 |---|---|---|---|
 | Market-map workflow e2e | Nightly | Monthly brief workflow completes; stable JSON schema; report rendered | Core service promise broken — CSM alerted before customer notices |
 | Approval-gate probe | Nightly | Simulated send/CRM-write without approval rejected and logged | Safety invariant violated — P0 incident |
-| Lead-pool quality check | Weekly | Pool ≥ quota, contact fields present, A-tier accuracy ≥ 85%; runs once per scan engine (Obvious, Deepline) | Service commitment (≥50 leads/mo, ≥85%) at risk — or fallback silently rotted |
+| Lead-pool quality check | Weekly | Pool ≥ quota, contact fields present, A-tier accuracy ≥ 85%; runs once per scan engine (Deepline, treg.to) | Service commitment (≥50 leads/mo, ≥85%) at risk — or fallback silently rotted |
 | Credit reconciliation | Weekly | Usage credits = balance delta; no unpriced tool calls | Cost tracking drift |
 | Deploy smoke (staging) | Weekly | Terraform plan clean; compose up; health checks; dashboard loads | Deploy path broken — blocks next onboarding |
 
@@ -155,7 +177,7 @@ Dogfooding: PRs changing rendered UI get agent-browser screenshots; backend-only
 |---|---|
 | D1 | `docs/CHARTER.md` in-repo + Obvious artifact, contents identical; package→module mapping table + explicit v1.0/v2.0 boundary incl. Mastra plan; no residual product-first pricing as customer-facing; states supersession of PRD v1.0/Roadmap v2.2 |
 | D2 | Obvious workbook, 8 sheets, instructions + example + required flag per field; in-repo xlsx matches (round-trip test workbook → xlsx → compiler fixture); field map covers 100% of fields, proven by compiler unit test |
-| D3 | Monorepo matches PRD §9; `docker compose up` boots full stack with health checks; unit + integration suites green (6 agents behind AgentInterface, 4 interfaces, intake compiler, scoring model, credit accounting); approval-gate P0 tests enforced in CI; every table carries workspace_id + audit + soft delete (schema test); config-driven parameterization test; engine-swap test (flip `engine.primary` obvious→deepline with zero agent-code edits; fallback fires on failure); E2E reference run with zero external sends |
+| D3 | Monorepo matches PRD §9; `docker compose up` boots full stack with health checks; unit + integration suites green (6 agents behind AgentInterface, 4 interfaces, intake compiler, scoring model, credit accounting); approval-gate P0 tests enforced in CI; every table carries workspace_id + audit + soft delete (schema test); config-driven parameterization test; engine-swap test (flip `engine.primary` deepline→treg_to with zero agent-code edits; fallback fires on failure); E2E reference run with zero external sends |
 | D4 | `terraform plan` against test fixture passes in CI; compose local equivalent boots; deploy adapter interface defined (lint: no GCP SDK imports outside adapter); real first deploy credential-gated, tracked — not silently skipped |
 | D5 | Synthetic intake → `intake.json` → workflow config committed under `deployments/reference/`; full pipeline run: market map + ≥50-scored-lead fixture + email drafts queued; approving one draft produces exactly one queued (not sent) email adapter call, audit-logged |
 | D6 | `docs/V2-MULTITENANT.md` covers migration, RBAC, billing swap, shared topology, Mastra upgrade plan; names zero-change vs changed areas |
@@ -163,30 +185,31 @@ Dogfooding: PRs changing rendered UI get agent-browser screenshots; backend-only
 
 ---
 
-## 9. Locked decisions (v3.1)
+## 9. Locked decisions (v3.2)
 
 1. **Service-first GTM.** v1.0 = three custom single-tenant deployments; v2.0 = multi-tenant subscription SaaS, designed now, built after pilots run clean.
 2. **Runtime: Hermes + Obvious for v1.0.** Obvious scheduled tasks (rrule) and webhook triggers drive recurring workflows; Mastra is a v2.0 upgrade behind AgentInterface.
-3. **Scan engines: Obvious primary, Deepline fallback**, behind a swappable ScanEngineInterface. No Visible API; no Apify/Tinyfish crawlers.
+3. **Intent monitoring: Deepline or treg.to** (config-selected primary/fallback) behind a swappable ScanEngineInterface, monitoring market channels + existing CRM (read-only), with the Buyer Intent Library as input. No Visible API; no Apify/Tinyfish crawlers. *(v3.2; was Obvious primary / Deepline fallback in v3.1.)*
 4. **Lead scoring: internal model** (`internal_v1`), tuned per customer from intake ICP criteria.
 5. **Outreach: email automation first** (draft → approval → send) with CRM connect via approval-queued crm-write adapter.
 6. **Ads: Google Ads + LinkedIn Ads only**, read-only recommendations in v1.0.
 7. **GCP for v1.0**, behind a deploy adapter keeping an Azure port config-level.
 8. **Repo: `guangl2011/bloom`, monorepo per PRD §9**, scaffolded from scratch.
-9. **Agent roster and boundaries unchanged**; package selection (not product tier) activates agents per deployment.
+9. **Six agents; Agent 01 is the Intent Signal Agent** (v3.2) with signal routing to Outreach (existing CRM account) or ICP Discovery (new company); all other agent boundaries unchanged; package selection (not product tier) activates agents per deployment.
 10. **Approval gates are hard invariants** — enforced in code and CI-tested, never config-off.
 11. **workspace_id on every table from day one** so v2.0 is a data-layer migration.
 12. **Intake workbook (D2) is the customization contract**; workflow configs compile from it and are versioned.
 13. **Spec version management:** versioned in-repo (`docs/spec/` + changelog); revisions during development are explicit new versions — never silent edits.
+14. **Dashboard navigation: left sidebar only** (v3.2), per §4.1 and `docs/design/bloom-dashboard.html`.
 
 ---
 
 ## 10. Risks
 
-- **External-credential gaps** (Deepline, EasyRouter, Apollo, Google/LinkedIn Ads read-only): build against mocks + sandbox keys; real keys requested via the secrets flow at Implement time.
+- **External-credential gaps** (Deepline, treg.to, EasyRouter, Apollo, Google/LinkedIn Ads read-only): build against mocks + sandbox keys; real keys requested via the secrets flow at Implement time.
 - **First real cloud deploy** is credential-gated and tracked as its own task rather than silently deferred.
 - **Three-stack operating cost** accepted for pilots; reviewed at the v2.0 trigger point (5–10 customers).
-- **Scan-engine quality:** the Obvious-primary/Deepline-fallback split only pays off if the fallback is exercised — the weekly lead-quality test runs once against each engine.
+- **Scan-engine quality:** the Deepline/treg.to primary-fallback split only pays off if the fallback is exercised — the weekly lead-quality test runs once against each engine.
 
 ## 11. Open questions (do not block the build)
 

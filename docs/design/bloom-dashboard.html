@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloom — Product Specification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F6F8;
+    --sidebar-bg: #FFFFFF;
+    --sidebar-active: #F1F5F9;
+    --panel-bg: #FFFFFF;
+    --card-bg: #FFFFFF;
+    --card-hover: #F8F9FB;
+    --border: #E4E7ED;
+    --border-mid: #D1D5DC;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #94A3B8;
+    --accent-orange: #F97316;
+    --accent-orange-dim: #FFF4EC;
+    --accent-orange-border: #FED7AA;
+    --accent-green: #10B981;
+    --accent-green-dim: #ECFDF5;
+    --accent-amber: #F59E0B;
+    --accent-amber-dim: #FFFBEB;
+    --accent-purple: #8B5CF6;
+    --accent-purple-dim: #F5F3FF;
+    --accent-red: #EF4444;
+    --accent-red-dim: #FEF2F2;
+    --accent-blue: #3B82F6;
+    --accent-blue-dim: #EFF6FF;
+    --layer1: #F97316;
+    --layer2: #8B5CF6;
+    --layer3: #10B981;
+    --tag-bg: #F1F5F9;
+    --scrollbar: #CBD5E1;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-orange: 0 4px 14px rgba(249,115,22,0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .badge-dev { background: var(--accent-amber-dim); color: var(--accent-amber); border: 1px solid #FDE68A; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  /* ── SIDEBAR (light, click-to-expand groups) ── */
+  .sidebar {
+    width: 220px; background: var(--sidebar-bg); border-right: 1px solid var(--border);
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+    display: flex; flex-direction: column; padding: 14px 10px; overflow-y: auto;
+  }
+  .nav-group { margin-bottom: 4px; }
+  .nav-group-head {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; color: var(--text-primary); cursor: pointer;
+    user-select: none; transition: background .15s;
+  }
+  .nav-group-head:hover { background: var(--sidebar-active); }
+  .nav-group-head .nav-ico { width: 18px; text-align: center; font-size: 15px; }
+  .nav-chev { margin-left: auto; font-size: 10px; color: var(--text-muted); transition: transform .2s; }
+  .nav-group.open .nav-chev { transform: rotate(90deg); }
+  .nav-items { max-height: 0; overflow: hidden; transition: max-height .25s ease; }
+  .nav-group.open .nav-items { max-height: 320px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px; margin: 2px 0 2px 28px; padding: 7px 10px;
+    border-radius: 7px; font-size: 12.5px; font-weight: 500; color: var(--text-secondary);
+    cursor: pointer; border: 1px solid transparent; transition: all .15s;
+  }
+  .nav-item:hover { background: var(--sidebar-active); color: var(--text-primary); }
+  .nav-item.active { background: var(--accent-orange-dim); color: #EA6B00; border-color: var(--accent-orange-border); font-weight: 600; }
+  .nav-sep { height: 1px; background: var(--border); margin: 10px 6px; }
+  .sidebar-bottom { margin-top: auto; }
+  .side-logo { display: flex; align-items: center; gap: 9px; padding: 4px 10px 16px; font-weight: 700; font-size: 15px; color: var(--text-primary); letter-spacing: -0.3px; }
+  .side-logo .dot { width: 8px; height: 8px; border-radius: 50%; background: #F97316; box-shadow: 0 0 8px rgba(249,115,22,0.5); }
+  .side-logo small { color: var(--text-muted); font-weight: 400; font-size: 12px; }
+  .page-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 900px) { .page-grid-2 { grid-template-columns: 1fr; } }
+  .user-group .nav-items { margin-bottom: 4px; }
+  .user-group.open .nav-items { order: -1; }
+  .user-group { display: flex; flex-direction: column; }
+  .user-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--accent-orange-dim); color: #EA6B00; border: 1px solid var(--accent-orange-border); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .user-meta { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+  .user-name { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+  .user-org { font-size: 10.5px; font-weight: 500; color: var(--text-muted); }
+
+  /* ── MAIN CONTENT ── */
+  .main { margin-left: 220px; flex: 1; padding: 24px; max-width: 1200px; }
+
+  /* ── PAGE SECTIONS ── */
+  .section { margin-bottom: 48px; }
+  .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .section-num { width: 24px; height: 24px; border-radius: 6px; background: var(--accent-orange-dim); color: var(--accent-orange); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .section-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+  .section-sub { font-size: 13px; color: var(--text-secondary); margin-left: auto; }
+  .section-divider { height: 1px; background: var(--border); margin-bottom: 20px; }
+
+  /* ── OVERVIEW ROW ── */
+  .overview-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; transition: all .2s; box-shadow: var(--shadow-sm);
+  }
+  .kpi-card:hover { background: var(--card-hover); border-color: var(--border-mid); box-shadow: var(--shadow-md); }
+  .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; color: var(--text-primary); letter-spacing: -1px; line-height: 1; }
+  .kpi-delta { font-size: 12px; margin-top: 6px; }
+  .delta-up { color: var(--accent-green); }
+  .delta-warn { color: var(--accent-amber); }
+  .delta-info { color: #F97316; }
+
+  /* ── AGENT GRID ── */
+  .agent-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .agent-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; cursor: pointer; transition: all .2s; position: relative; overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .agent-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent-color, #F97316);
+  }
+  .agent-card:hover { border-color: var(--border-mid); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .agent-num { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: .8px; margin-bottom: 10px; }
+  .agent-name { font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+  .agent-role { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px; }
+  .agent-limit { font-size: 11px; color: var(--accent-amber); background: var(--accent-amber-dim); border: 1px solid #FDE68A; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; }
+  .agent-status { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .status-dot.running { background: var(--accent-green); box-shadow: 0 0 6px rgba(16,185,129,0.5); animation: pulse 2s infinite; }
+  .status-dot.queued { background: var(--accent-amber); }
+  .status-dot.ready { background: #F97316; }
+  .status-dot.paused { background: var(--text-muted); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .status-label { font-size: 11px; color: var(--text-secondary); }
+
+  /* ── PIPELINE VIEW ── */
+  .pipeline-stages { display: grid; grid-template-columns: repeat(5,1fr); gap: 2px; margin-bottom: 20px; }
+  .stage-col { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-sm); }
+  .stage-header { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .stage-name { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .6px; }
+  .stage-count { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-top: 2px; }
+  .stage-bar { height: 3px; }
+  .stage-body { padding: 10px 12px; }
+  .lead-pill {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px; margin-bottom: 6px; font-size: 11px;
+  }
+  .lead-name { color: var(--text-primary); font-weight: 600; }
+  .lead-co { color: var(--text-muted); margin-top: 2px; }
+  .lead-score { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; display: inline-block; margin-top: 4px; }
+  .score-high { background: var(--accent-green-dim); color: var(--accent-green); }
+  .score-mid { background: var(--accent-orange-dim); color: #F97316; }
+
+  /* ── DATA CARD ── */
+  .data-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow-sm); }
+  .map-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .map-title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+  .map-meta { font-size: 11px; color: var(--text-muted); }
+
+  /* ── INTENT SIGNALS ── */
+  .signal-feed { display: flex; flex-direction: column; gap: 8px; }
+  .signal-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 12px;
+    transition: all .15s; cursor: pointer; box-shadow: var(--shadow-sm);
+  }
+  .signal-card:hover { border-color: var(--border-mid); background: #FAFBFC; box-shadow: var(--shadow-md); }
+  .signal-query { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 6px; }
+  .signal-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .signal-tag {
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: .4px;
+  }
+  .tag-industry { background: var(--accent-orange-dim); color: #EA6B00; border: 1px solid var(--accent-orange-border); }
+  .tag-stage-decision { background: var(--accent-green-dim); color: var(--accent-green); border: 1px solid #A7F3D0; }
+  .tag-stage-comparison { background: var(--accent-purple-dim); color: var(--accent-purple); border: 1px solid #DDD6FE; }
+  .tag-stage-research { background: var(--accent-blue-dim); color: var(--accent-blue); border: 1px solid #BFDBFE; }
+  .tag-geo { background: var(--tag-bg); color: var(--text-secondary); border: 1px solid var(--border); }
+  .tag-src-crm { background: var(--accent-green-dim); color: #059669; border: 1px solid #A7F3D0; }
+  .tag-src-mkt { background: var(--accent-purple-dim); color: #7C3AED; border: 1px solid #DDD6FE; }
+  .flow3 { display: grid; grid-template-columns: 1fr 24px 1.2fr 24px 1.3fr; align-items: center; gap: 6px; }
+  .flow3 .wf-node { min-width: 0; }
+  .flow-arrow { text-align: center; color: var(--text-muted); font-size: 16px; }
+  .flow-routes { display: flex; flex-direction: column; gap: 8px; }
+  @media (max-width: 900px) { .flow3 { grid-template-columns: 1fr; } .flow-arrow { transform: rotate(90deg); } }
+  .signal-score-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .signal-score { font-size: 22px; font-weight: 800; color: var(--accent-green); line-height: 1; }
+  .signal-score-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+  .signal-actions { display: flex; gap: 6px; margin-top: 8px; }
+
+  /* ── OUTREACH SPEC ── */
+  .outreach-example {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm);
+  }
+  .outreach-header { background: var(--bg); border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .outreach-icon { font-size: 16px; }
+  .outreach-title { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+  .outreach-status { margin-left: auto; font-size: 11px; }
+  .outreach-body { padding: 20px; }
+  .email-line { display: grid; grid-template-columns: 60px 1fr; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+  .email-label { color: var(--text-muted); font-weight: 600; }
+  .email-value { color: var(--text-secondary); }
+  .email-subject { color: var(--text-primary); font-weight: 600; }
+  .email-body { margin-top: 16px; font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+  .email-highlight { color: #F97316; font-weight: 500; }
+  .signal-ref { background: var(--accent-orange-dim); border: 1px solid var(--accent-orange-border); border-radius: 4px; padding: 2px 6px; font-size: 11px; color: #EA6B00; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── APPROVAL GATE ── */
+  .approval-gate {
+    background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px;
+    padding: 20px; position: relative;
+  }
+  .gate-badge { position: absolute; top: -11px; left: 20px; background: var(--accent-amber-dim); border: 1px solid #FDE68A; color: var(--accent-amber); font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 20px; letter-spacing: .5px; }
+  .gate-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+  .gate-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 16px; }
+  .gate-actions { display: flex; gap: 8px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+    border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all .15s; border: 1px solid transparent; font-family: inherit;
+  }
+  .btn-primary { background: #F97316; color: #fff; box-shadow: var(--shadow-orange); }
+  .btn-primary:hover { background: #EA6B00; }
+  .btn-success { background: var(--accent-green); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--text-secondary); }
+  .btn-ghost:hover { background: var(--bg); color: var(--text-primary); }
+  .btn-danger { background: var(--accent-red-dim); border-color: #FCA5A5; color: var(--accent-red); }
+  .btn-warn { background: var(--accent-amber-dim); border-color: #FDE68A; color: var(--accent-amber); }
+
+  /* ── ARCHITECTURE LAYERS ── */
+  .layer-stack { display: flex; flex-direction: column; gap: 8px; }
+  .layer-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px; display: grid; grid-template-columns: 32px 1fr auto; gap: 16px;
+    align-items: start; transition: all .2s; box-shadow: var(--shadow-sm);
+  }
+  .layer-card:hover { border-color: var(--border-mid); box-shadow: var(--shadow-md); }
+  .layer-num-badge { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .layer-name { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+  .layer-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .layer-apis { display: flex; gap: 6px; flex-wrap: wrap; }
+  .api-chip { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 5px; border: 1px solid; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── SPOTLIZE AGENT PANEL ── */
+  .agent-panel {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; box-shadow: var(--shadow-md);
+  }
+  .agent-panel-header {
+    background: linear-gradient(135deg, #1A2035 0%, #242E4A 100%);
+    padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .agent-panel-title { font-size: 13px; font-weight: 700; color: #FFFFFF; display: flex; align-items: center; gap: 8px; }
+  .agent-panel-title .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-green); box-shadow: 0 0 6px rgba(16,185,129,0.6); animation: pulse 2s infinite; }
+  .agent-panel-sub { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+  .agent-panel-body { padding: 14px 16px; }
+  .quick-action {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 6px; cursor: pointer; font-size: 12px; color: var(--text-secondary);
+    transition: all .15s;
+  }
+  .quick-action:hover { border-color: var(--border-mid); color: var(--text-primary); background: #FAFBFC; }
+  .quick-action-icon { font-size: 14px; width: 20px; text-align: center; }
+  .agent-insight { background: var(--accent-orange-dim); border: 1px solid var(--accent-orange-border); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .insight-em { color: #EA6B00; font-weight: 600; }
+  .next-action-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: 6px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; transition: all .15s;
+  }
+  .next-action-card:hover { border-color: #F97316; background: var(--accent-orange-dim); }
+  .next-action-card.primary { border-color: var(--accent-green); background: var(--accent-green-dim); }
+  .next-action-label { font-size: 12px; color: var(--text-secondary); flex: 1; }
+  .next-action-card.primary .next-action-label { color: #059669; font-weight: 600; }
+  .confirm-btn { width: 100%; margin-top: 12px; padding: 11px; border-radius: 8px; font-size: 13px; font-weight: 700; background: #F97316; color: #fff; cursor: pointer; border: none; transition: all .15s; box-shadow: var(--shadow-orange); font-family: inherit; }
+  .confirm-btn:hover { background: #EA6B00; }
+
+  /* ── HEALTH GAUGE ── */
+  .health-wrap { display: flex; gap: 16px; align-items: stretch; }
+  .health-gauge-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; align-items: center; min-width: 160px; box-shadow: var(--shadow-sm); }
+  .gauge-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px; }
+  .gauge-svg { margin-bottom: 8px; }
+  .gauge-score { font-size: 36px; font-weight: 800; color: var(--text-primary); line-height: 1; }
+  .gauge-desc { font-size: 11px; color: var(--text-secondary); text-align: center; margin-top: 6px; }
+  .health-changes { flex: 1; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-sm); }
+  .change-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .change-row:last-child { border-bottom: none; }
+  .change-icon { font-size: 16px; width: 28px; text-align: center; }
+  .change-label { font-size: 12px; color: var(--text-secondary); flex: 1; }
+  .change-val { font-size: 14px; font-weight: 700; }
+  .val-up { color: var(--accent-green); }
+  .val-neutral { color: var(--text-muted); }
+  .val-down { color: var(--accent-red); }
+
+  /* ── 24H BANNER ── */
+  .banner-24h {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 20px; display: flex; align-items: center; gap: 24px; margin-bottom: 20px;
+    overflow-x: auto; box-shadow: var(--shadow-sm);
+  }
+  .banner-label { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: .6px; white-space: nowrap; }
+  .banner-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; }
+  .banner-val { font-size: 18px; font-weight: 800; color: var(--text-primary); }
+  .banner-sub { font-size: 10px; color: var(--text-muted); text-align: center; }
+  .banner-sep { width: 1px; height: 32px; background: var(--border); }
+
+  /* ── FILTER BAR ── */
+  .filter-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-select {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 7px;
+    color: var(--text-secondary); font-size: 12px; padding: 6px 10px; font-family: inherit; cursor: pointer;
+  }
+  .date-chip { background: var(--card-bg); border: 1px solid var(--border); border-radius: 7px; color: var(--text-secondary); font-size: 12px; padding: 6px 12px; cursor: pointer; }
+  .filter-sep { width: 1px; height: 24px; background: var(--border); }
+
+  /* ── SPEC TABLE ── */
+  .spec-table { width: 100%; border-collapse: collapse; }
+  .spec-table th { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .spec-table td { font-size: 12px; color: var(--text-secondary); padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+  .spec-table tr:last-child td { border-bottom: none; }
+  .spec-table td:first-child { color: var(--text-primary); font-weight: 600; }
+  .spec-table tr:hover td { background: var(--bg); }
+
+  /* ── PHASE TIMELINE ── */
+  .timeline { display: flex; gap: 0; }
+  .phase-card { flex: 1; background: var(--card-bg); border: 1px solid var(--border); padding: 16px; position: relative; }
+  .phase-card:first-child { border-radius: 10px 0 0 10px; }
+  .phase-card:last-child { border-radius: 0 10px 10px 0; }
+  .phase-card + .phase-card { border-left: none; }
+  .phase-num { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+  .phase-name { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+  .phase-items { font-size: 11px; color: var(--text-secondary); line-height: 2; }
+  .phase-status { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; display: inline-block; margin-top: 8px; }
+  .ps-build { background: var(--accent-orange-dim); color: #F97316; border: 1px solid var(--accent-orange-border); }
+  .ps-plan { background: var(--tag-bg); color: var(--text-muted); border: 1px solid var(--border); }
+
+  /* ── CONTENT LAYOUT WITH SIDEBAR ── */
+  .content-with-panel { display: grid; grid-template-columns: 1fr 280px; gap: 20px; align-items: start; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── MONOSPACE CODE ── */
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #EA6B00; }
+
+  /* ── ANNOTATIONS ── */
+  .annotation { background: var(--card-bg); border-left: 3px solid #F97316; border: 1px solid var(--border); border-left: 3px solid #F97316; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin: 12px 0; }
+  .annotation strong { color: var(--text-primary); }
+
+  /* ── HERO SPEC INTRO ── */
+  .hero-spec { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 28px 32px; margin-bottom: 32px; box-shadow: var(--shadow-sm); }
+  .hero-spec-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .hero-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .hero-title { font-size: 28px; font-weight: 800; color: var(--text-primary); letter-spacing: -1px; line-height: 1.1; margin-bottom: 10px; }
+  .hero-title em { color: #F97316; font-style: normal; }
+  .hero-sub { font-size: 14px; color: var(--text-secondary); line-height: 1.6; max-width: 640px; }
+  .hero-meta-row { display: flex; gap: 24px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .hero-meta-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+  .hero-meta-val { font-size: 13px; color: var(--text-secondary); }
+  .hero-meta-val strong { color: var(--text-primary); }
+
+  /* ── WORKFLOW DIAGRAM ── */
+  .workflow-diagram { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 24px; box-shadow: var(--shadow-sm); }
+  .workflow-title { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .workflow-row { display: flex; align-items: center; gap: 0; margin-bottom: 12px; }
+  .wf-node {
+    background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 12px 16px; min-width: 160px; flex-shrink: 0;
+  }
+  .wf-node.source { border-color: #F97316; background: var(--accent-orange-dim); }
+  .wf-node.hermes { border-color: #3B82F6; background: var(--accent-blue-dim); }
+  .wf-node.treg { border-color: #8B5CF6; background: var(--accent-purple-dim); }
+  .wf-node.nango { border-color: #10B981; background: var(--accent-green-dim); }
+  .wf-node.dest { border-color: var(--border-mid); background: var(--card-bg); }
+  .wf-node-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
+  .wf-node.source .wf-node-label { color: #EA6B00; }
+  .wf-node.hermes .wf-node-label { color: #2563EB; }
+  .wf-node.treg .wf-node-label { color: #7C3AED; }
+  .wf-node.nango .wf-node-label { color: #059669; }
+  .wf-node.dest .wf-node-label { color: var(--text-muted); }
+  .wf-node-name { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+  .wf-node-sub { font-size: 10px; color: var(--text-secondary); margin-top: 3px; line-height: 1.4; }
+  .wf-arrow { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 6px; min-width: 32px; }
+  .wf-arrow-line { width: 100%; height: 2px; background: var(--border-mid); position: relative; }
+  .wf-arrow-line::after { content: ''; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left-color: var(--border-mid); }
+  .wf-arrow-label { font-size: 9px; color: var(--text-muted); text-align: center; white-space: nowrap; margin-top: 3px; }
+  .wf-col { display: flex; flex-direction: column; gap: 4px; }
+  .wf-endpoints { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .wf-endpoint-row { font-size: 10px; color: var(--text-secondary); padding: 2px 0; display: flex; align-items: center; gap: 6px; }
+  .wf-endpoint-row .method { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; color: #059669; background: var(--accent-green-dim); padding: 1px 4px; border-radius: 3px; }
+  .wf-endpoint-row .path { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-secondary); }
+  .integrations-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .integration-chip {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .integration-chip .int-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* ── CREDIT GUARD BADGE ── */
+  .creditguard-badge { display: inline-flex; align-items: center; gap: 6px; background: #F5F3FF; border: 1px solid #DDD6FE; border-radius: 20px; padding: 4px 10px; font-size: 11px; font-weight: 600; color: #7C3AED; }
+
+  /* ── NANGO OAUTH TABLE ── */
+  .nango-table { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 20px; }
+  .nango-table-header { background: var(--accent-green-dim); border-bottom: 1px solid #A7F3D0; padding: 12px 16px; display: flex; align-items: center; gap: 8px; }
+  .nango-table-title { font-size: 13px; font-weight: 700; color: #059669; }
+
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="side-logo"><div class="dot"></div>Bloom <small>by Spotlize</small></div>
+  <div class="nav-group open">
+    <div class="nav-group-head" onclick="toggleGroup(this)"><span class="nav-ico">🏠</span>Dashboard<span class="nav-chev">▶</span></div>
+    <div class="nav-items">
+      <div class="nav-item active" data-tab="overview" onclick="showTab('overview')">Overview</div>
+      <div class="nav-item" data-tab="pipeline" onclick="showTab('pipeline')">Pipeline</div>
+      <div class="nav-item" data-tab="agents" onclick="showTab('agents')">Agents</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-head" onclick="toggleGroup(this)"><span class="nav-ico">⚡</span>Revenue Workforce<span class="nav-chev">▶</span></div>
+    <div class="nav-items">
+      <div class="nav-item" data-tab="signals" onclick="showTab('signals')">Intent Signal</div>
+      <div class="nav-item" data-tab="icp" onclick="showTab('icp')">ICP Discovery</div>
+      <div class="nav-item" data-tab="lead" onclick="showTab('lead')">Lead</div>
+      <div class="nav-item" data-tab="outreach" onclick="showTab('outreach')">Outreach</div>
+      <div class="nav-item" data-tab="ad" onclick="showTab('ad')">Ad</div>
+      <div class="nav-item" data-tab="conversion" onclick="showTab('conversion')">Conversion</div>
+    </div>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="nav-sep"></div>
+    <div class="nav-group">
+      <div class="nav-group-head" onclick="toggleGroup(this)"><span class="nav-ico">⚙️</span>Settings<span class="nav-chev">▶</span></div>
+      <div class="nav-items">
+        <div class="nav-item">ICP Config</div>
+        <div class="nav-item">Integrations (Nango)</div>
+        <div class="nav-item">Credits &amp; Billing</div>
+      </div>
+    </div>
+    <div class="nav-group user-group">
+      <div class="nav-group-head" onclick="toggleGroup(this)">
+        <span class="user-avatar">R</span>
+        <span class="user-meta"><span class="user-name">Richard</span><span class="user-org">Spotlize · Admin</span></span>
+        <span class="nav-chev">▶</span>
+      </div>
+      <div class="nav-items">
+        <div class="nav-item">Profile</div>
+        <div class="nav-item">Language · EN / 中文</div>
+        <div class="nav-item">Sign out</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="layout">
+<div class="main">
+
+<!-- ══════════════════════════════════
+     TAB: OVERVIEW
+══════════════════════════════════ -->
+<div id="tab-overview" class="tab-content active">
+
+  <div class="hero-spec">
+    <div class="hero-spec-top">
+      <span class="hero-badge badge-dev">Product Specification v2.1</span>
+      <span style="font-size:11px;color:var(--text-muted)">2026-11-28 · Bloom by Spotlize</span>
+    </div>
+    <div class="hero-title">From Market Signal to <em>Closed Revenue</em></div>
+    <div class="hero-sub">Bloom is a 3-layer B2B Revenue Workforce Platform — 6 coordinated AI agents that convert AI intent signals into enriched leads and personalized outreach. Powered by Hermes Cloud API, treg.to execution, and Nango OAuth integrations.</div>
+    <div class="hero-meta-row">
+      <div class="hero-meta-item">
+        <div class="hero-meta-label">Product</div>
+        <div class="hero-meta-val"><strong>Bloom</strong> (bloomsignal.io)</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="hero-meta-label">Stage</div>
+        <div class="hero-meta-val"><strong>MVP Build</strong> · Phase 1–2</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="hero-meta-label">Target</div>
+        <div class="hero-meta-val"><strong>B2B SaaS, Fintech,</strong> B2B Software</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="hero-meta-label">Intelligence</div>
+        <div class="hero-meta-val"><strong>Hermes</strong> → treg.to → Nango OAuth</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="hero-meta-label">Agents</div>
+        <div class="hero-meta-val"><strong>6</strong> coordinated AI agents</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="hero-meta-label">Deployment</div>
+        <div class="hero-meta-val"><strong>GCP Cloud Run</strong> · api.bloomsignal.io</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 24h Banner -->
+  <div class="banner-24h">
+    <div class="banner-label">Last 24h</div>
+    <div class="banner-item">
+      <div class="banner-val" style="color:var(--accent-green)">+14</div>
+      <div class="banner-sub">Intent Signals</div>
+    </div>
+    <div class="banner-sep"></div>
+    <div class="banner-item">
+      <div class="banner-val" style="color:#F97316">+6</div>
+      <div class="banner-sub">ICP Matches</div>
+    </div>
+    <div class="banner-sep"></div>
+    <div class="banner-item">
+      <div class="banner-val" style="color:var(--accent-purple)">23</div>
+      <div class="banner-sub">Leads Enriched</div>
+    </div>
+    <div class="banner-sep"></div>
+    <div class="banner-item">
+      <div class="banner-val" style="color:var(--accent-amber)">3</div>
+      <div class="banner-sub">Awaiting Approval</div>
+    </div>
+    <div class="banner-sep"></div>
+    <div class="banner-item">
+      <div class="banner-val">$84K</div>
+      <div class="banner-sub">Pipeline MRR</div>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="date-chip">📅 Oct 1 – Nov 28, 2026</div>
+    <div class="filter-sep"></div>
+    <select class="filter-select"><option>All Industries</option><option>SaaS</option><option>Fintech</option><option>B2B Software</option></select>
+    <select class="filter-select"><option>All Signals</option><option>Decision</option><option>Comparison</option><option>Research</option></select>
+    <select class="filter-select"><option>All Layers</option><option>Layer 1 — Intent</option><option>Layer 2 — Discovery</option><option>Layer 3 — Outreach</option></select>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="overview-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Opportunities Found</div>
+      <div class="kpi-value">247</div>
+      <div class="kpi-delta delta-up">↑ +38 this week</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Pipeline MRR</div>
+      <div class="kpi-value">$84K</div>
+      <div class="kpi-delta delta-up">↑ +$12K vs last month</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Campaigns</div>
+      <div class="kpi-value">12</div>
+      <div class="kpi-delta delta-warn">⏳ 3 awaiting approval</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Credits Remaining</div>
+      <div class="kpi-value">8,420</div>
+      <div class="kpi-delta delta-info">3,580 used of 12,000/mo</div>
+    </div>
+  </div>
+
+  <!-- Health + Changes -->
+  <div class="health-wrap" style="margin-bottom:20px">
+    <div class="health-gauge-card">
+      <div class="gauge-label">Revenue Health Score</div>
+      <svg class="gauge-svg" width="100" height="60" viewBox="0 0 100 60">
+        <defs>
+          <linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#EF4444"/>
+            <stop offset="50%" style="stop-color:#F59E0B"/>
+            <stop offset="100%" style="stop-color:#10B981"/>
+          </linearGradient>
+        </defs>
+        <path d="M 10 55 A 40 40 0 0 1 90 55" fill="none" stroke="#E4E7ED" stroke-width="8" stroke-linecap="round"/>
+        <path d="M 10 55 A 40 40 0 0 1 90 55" fill="none" stroke="url(#gGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="31.4"/>
+        <text x="50" y="52" text-anchor="middle" font-size="18" font-weight="800" fill="#0F172A">72</text>
+      </svg>
+      <div class="gauge-desc">Pipeline velocity<br>above baseline</div>
+    </div>
+    <div class="health-changes">
+      <div style="font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:12px">24h Changes</div>
+      <div class="change-row">
+        <div class="change-icon">⚡</div>
+        <div class="change-label">Intent signals captured (Deepline / treg.to)</div>
+        <div class="change-val val-up">+14</div>
+      </div>
+      <div class="change-row">
+        <div class="change-icon">🎯</div>
+        <div class="change-label">ICP matches qualified</div>
+        <div class="change-val val-up">+6</div>
+      </div>
+      <div class="change-row">
+        <div class="change-icon">🔍</div>
+        <div class="change-label">Leads enriched via Hermes research</div>
+        <div class="change-val val-up">+23</div>
+      </div>
+      <div class="change-row">
+        <div class="change-icon">✉️</div>
+        <div class="change-label">Outreach sequences ready (via Nango OAuth)</div>
+        <div class="change-val val-neutral">0 sent (pending approval)</div>
+      </div>
+      <div class="change-row">
+        <div class="change-icon">💰</div>
+        <div class="change-label">Pipeline MRR change</div>
+        <div class="change-val val-up">+$2.4K</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spotlize Agent Panel -->
+  <div class="agent-panel">
+    <div class="agent-panel-header">
+      <div class="agent-panel-title"><span class="dot"></span> Spotlize Agent</div>
+      <div class="agent-panel-sub">Intent Signal Agent active · Deepline / treg.to monitoring · Last signal 4 min ago</div>
+    </div>
+    <div class="agent-panel-body">
+      <div class="quick-action"><span class="quick-action-icon">⚡</span> View today's top intent signals</div>
+      <div class="quick-action"><span class="quick-action-icon">📊</span> Generate this week's pipeline report</div>
+      <div class="quick-action"><span class="quick-action-icon">📚</span> Browse the Buyer Intent Library</div>
+      <div class="quick-action"><span class="quick-action-icon">🔍</span> Run Hermes deep research on ICP signals</div>
+      <div class="agent-insight">
+        Bloom detected <span class="insight-em">14 high-intent signals</span> in the last 24h targeting "MMM tools for SaaS" and "marketing attribution software."
+        Hermes synthesised <span class="insight-em">3 decision-stage signals</span> (score &gt;80) ready for ICP discovery and treg.to enrichment. Recommend running Lead Agent now.
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Recommended Actions</div>
+      <div class="next-action-card primary">
+        <div class="next-action-label">▶ Run Lead Agent on 3 decision-stage signals</div>
+        <div>→</div>
+      </div>
+      <div class="next-action-card">
+        <div class="next-action-label">Generate outreach sequences for 6 ICP matches</div>
+        <div>→</div>
+      </div>
+      <div class="next-action-card">
+        <div class="next-action-label">Review 3 campaigns awaiting approval</div>
+        <div>→</div>
+      </div>
+      <div class="next-action-card">
+        <div class="next-action-label">Explore deeper — View all intent signals</div>
+        <div>→</div>
+      </div>
+      <button class="confirm-btn">开始分析 · Start Analysis →</button>
+    </div>
+  </div>
+
+</div><!-- /tab-overview -->
+
+
+<!-- ══════════════════════════════════
+     TAB: AGENTS
+══════════════════════════════════ -->
+<div id="tab-agents" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">🤖</div>
+    <div class="section-title">6 Coordinated Agents</div>
+    <div class="section-sub">agents recommend · humans approve · then execute</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div class="agent-grid">
+    <div class="agent-card" style="--accent-color: #F97316">
+      <div class="agent-num">AGENT 01 · LAYER 1</div>
+      <div class="agent-name">Intent Signal Agent</div>
+      <div class="agent-role"><strong>Input:</strong> the <strong>Buyer Intent Library</strong>. Uses third-party APIs (<strong>Deepline</strong> or <strong>treg.to</strong>) to monitor live purchase signals across <strong>market channels</strong> and your <strong>existing CRM</strong>. Scores each signal (≥65, comparison/decision stage), then routes it: a known CRM account starts <strong>Outreach automation</strong> directly; a new company goes to <strong>ICP Discovery</strong> for new leads.</div>
+      <div class="agent-limit">⚠ No CRM writes or lead contact</div>
+      <div class="agent-status">
+        <div class="status-dot running"></div>
+        <div class="status-label">Running · Deepline + treg.to monitors active</div>
+      </div>
+    </div>
+    <div class="agent-card" style="--accent-color: #10B981">
+      <div class="agent-num">AGENT 02 · LAYER 2</div>
+      <div class="agent-name">ICP Discovery Agent</div>
+      <div class="agent-role">Translates intent signals into <strong>Hermes /v1/research</strong> prompts for ICP discovery. Discovers ICP-matched companies via LinkedIn, Crunchbase, job boards. Applies ICP filters (industry, size, geo, role). treg.to handles multi-step execution.</div>
+      <div class="agent-limit">⚠ No outreach without approval</div>
+      <div class="agent-status">
+        <div class="status-dot queued"></div>
+        <div class="status-label">Queued · 3 Hermes tasks pending</div>
+      </div>
+    </div>
+    <div class="agent-card" style="--accent-color: #F59E0B">
+      <div class="agent-num">AGENT 03 · LAYER 2–3</div>
+      <div class="agent-name">Lead Agent</div>
+      <div class="agent-role">Enriches Hermes-discovered companies via <strong>treg.to tool execution</strong>. Filters by ICP score, verifies contact data, scores fit (High/Medium/Low). Outputs enriched lead records to pipeline. CreditGuard wraps all API calls.</div>
+      <div class="agent-limit">⚠ No auto-contact or CRM writes</div>
+      <div class="agent-status">
+        <div class="status-dot paused"></div>
+        <div class="status-label">Paused · Awaiting ICP Agent</div>
+      </div>
+    </div>
+    <div class="agent-card" style="--accent-color: #EC4899">
+      <div class="agent-num">AGENT 04 · LAYER 3</div>
+      <div class="agent-name">Outreach Agent</div>
+      <div class="agent-role">Drafts personalized email and LinkedIn sequences referencing the specific AI buying signal observed. <strong>EasyRouter POWERFUL (gpt-4o)</strong> generates context-aware openers. Delivery via <strong>Nango OAuth</strong> (HubSpot, Slack, LinkedIn Ads). 3-email sequence per persona.</div>
+      <div class="agent-limit">⚠ No sends without human review</div>
+      <div class="agent-status">
+        <div class="status-dot ready"></div>
+        <div class="status-label">Ready · 6 drafts pending review</div>
+      </div>
+    </div>
+    <div class="agent-card" style="--accent-color: #A855F7">
+      <div class="agent-num">AGENT 05 · LAYER 3</div>
+      <div class="agent-name">Ad Agent</div>
+      <div class="agent-role">Turns high-intent signals and ICP segments into <strong>LinkedIn Ads + Google Demand Gen</strong> campaigns. Drafts creative briefs, audiences and budgets; launches through <strong>Nango OAuth</strong> per-tenant ad accounts. Phase 4.</div>
+      <div class="agent-limit">⚠ No ad spend without approval</div>
+      <div class="agent-status">
+        <div class="status-dot paused"></div>
+        <div class="status-label">Planned · Phase 4 (Campaigns)</div>
+      </div>
+    </div>
+    <div class="agent-card" style="--accent-color: #14B8A6">
+      <div class="agent-num">AGENT 06 · LAYER 3</div>
+      <div class="agent-name">Conversion Agent</div>
+      <div class="agent-role">Tracks deal stages in CRM via <strong>Nango OAuth → HubSpot</strong>. Creates deal records, updates pipeline stages, attributes closed revenue back to the original Hermes intent signal. Sends Slack alerts on deal stage changes.</div>
+      <div class="agent-limit">⚠ No CRM changes without sign-off</div>
+      <div class="agent-status">
+        <div class="status-dot running"></div>
+        <div class="status-label">Running · Monitoring 21 deals</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="annotation" style="margin-top:20px">
+    <strong>Human Approval Gates:</strong> Every high-risk action — sending emails, firing ads, writing to CRM, changing budgets — requires explicit human approval. <strong>EasyRouter</strong> routes agent LLM calls: FAST → deepseek-v3 for monitoring, BALANCED → claude-sonnet-4-6 for analysis, POWERFUL → gpt-4o for outreach copy. <strong>CreditGuard</strong> Python decorator wraps all Hermes and treg.to calls at the Orchestrator boundary.
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     TAB: PIPELINE
+══════════════════════════════════ -->
+<div id="tab-pipeline" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">📊</div>
+    <div class="section-title">Revenue Pipeline</div>
+    <div class="section-sub">$84K MRR in pipeline · 247 active opportunities</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div class="pipeline-stages">
+    <div class="stage-col">
+      <div class="stage-header">
+        <div class="stage-name">Discovery</div>
+        <div class="stage-count">247</div>
+        <div class="stage-bar" style="background:#F97316;height:3px"></div>
+      </div>
+      <div class="stage-body">
+        <div class="lead-pill"><div class="lead-name">Sarah Chen</div><div class="lead-co">Dataloop Inc · SaaS</div><div class="lead-score score-high">Score: 87</div></div>
+        <div class="lead-pill"><div class="lead-name">Marcus Webb</div><div class="lead-co">RevOps Co · Fintech</div><div class="lead-score score-high">Score: 82</div></div>
+        <div class="lead-pill"><div class="lead-name">+245 more</div><div class="lead-co">via Intent Signal Agent</div></div>
+      </div>
+    </div>
+    <div class="stage-col">
+      <div class="stage-header">
+        <div class="stage-name">Qualified</div>
+        <div class="stage-count">161</div>
+        <div class="stage-bar" style="background:#8B5CF6;height:3px"></div>
+      </div>
+      <div class="stage-body">
+        <div class="lead-pill"><div class="lead-name">Jenny Park</div><div class="lead-co">Growthly · SaaS</div><div class="lead-score score-high">Score: 91</div></div>
+        <div class="lead-pill"><div class="lead-name">Tom Keane</div><div class="lead-co">Fintrust · Fintech</div><div class="lead-score score-mid">Score: 74</div></div>
+        <div class="lead-pill"><div class="lead-name">+159 more</div><div class="lead-co">ICP-matched</div></div>
+      </div>
+    </div>
+    <div class="stage-col">
+      <div class="stage-header">
+        <div class="stage-name">Contacted</div>
+        <div class="stage-count">94</div>
+        <div class="stage-bar" style="background:#F59E0B;height:3px"></div>
+      </div>
+      <div class="stage-body">
+        <div class="lead-pill"><div class="lead-name">Lisa Morales</div><div class="lead-co">CloudMetric · SaaS</div><div class="lead-score score-high">Score: 88</div></div>
+        <div class="lead-pill"><div class="lead-name">+93 more</div><div class="lead-co">via Nango OAuth delivery</div></div>
+      </div>
+    </div>
+    <div class="stage-col">
+      <div class="stage-header">
+        <div class="stage-name">Nurturing</div>
+        <div class="stage-count">54</div>
+        <div class="stage-bar" style="background:#10B981;height:3px"></div>
+      </div>
+      <div class="stage-body">
+        <div class="lead-pill"><div class="lead-name">Bob Zhang</div><div class="lead-co">Pipedata · B2B</div><div class="lead-score score-mid">Score: 76</div></div>
+        <div class="lead-pill"><div class="lead-name">+53 more</div><div class="lead-co">In sequence</div></div>
+      </div>
+    </div>
+    <div class="stage-col">
+      <div class="stage-header">
+        <div class="stage-name">Closed</div>
+        <div class="stage-count">21</div>
+        <div class="stage-bar" style="background:#14B8A6;height:3px"></div>
+      </div>
+      <div class="stage-body">
+        <div class="lead-pill"><div class="lead-name">Acme Corp</div><div class="lead-co">$4,200/mo</div><div class="lead-score score-high">Won ✓</div></div>
+        <div class="lead-pill"><div class="lead-name">+20 more</div><div class="lead-co">Revenue attributed</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="approval-gate" style="margin-top:20px">
+    <div class="gate-badge">⏳ AWAITING APPROVAL</div>
+    <div class="gate-title">3 Outreach Sequences Ready to Send</div>
+    <div class="gate-desc">Outreach Agent has prepared personalized sequences for Jenny Park (Growthly), Tom Keane (Fintrust), and Lisa Morales (CloudMetric). Each email references the specific AI buying signal that triggered discovery. Delivery via Nango OAuth → HubSpot + LinkedIn Ads. Review before sending.</div>
+    <div class="gate-actions">
+      <button class="btn btn-success">✓ Approve All</button>
+      <button class="btn btn-ghost">Review Each →</button>
+      <button class="btn btn-danger">✗ Reject</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     TAB: INTENT SIGNALS
+══════════════════════════════════ -->
+<div id="tab-signals" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">⚡</div>
+    <div class="section-title">Intent Signal</div>
+    <div class="section-sub">Agent 01 · Layer 1 · Input: Buyer Intent Library · Monitor: Deepline / treg.to · min score 65</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div class="workflow-diagram">
+    <div class="workflow-title">⚡ How the Intent Signal Agent works</div>
+    <div class="flow3">
+      <div class="wf-node source">
+        <div class="wf-node-label">1 · Input</div>
+        <div class="wf-node-name">Buyer Intent Library</div>
+        <div class="wf-node-sub">Curated buyer-intent queries by industry, stage and geo</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="wf-node treg">
+        <div class="wf-node-label">2 · Monitor (third-party API)</div>
+        <div class="wf-node-name">Deepline or treg.to</div>
+        <div class="wf-node-sub">Live purchase signals from <strong>market channels</strong> (search, review sites, communities, job posts) and your <strong>existing CRM</strong> (HubSpot via Nango)</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-routes">
+        <div class="wf-node nango">
+          <div class="wf-node-label">3a · Existing CRM account</div>
+          <div class="wf-node-name">Start Outreach automation</div>
+          <div class="wf-node-sub">Contact already known → Outreach Agent drafts the sequence (approval before send)</div>
+        </div>
+        <div class="wf-node dest">
+          <div class="wf-node-label">3b · New company</div>
+          <div class="wf-node-name">Run ICP Discovery</div>
+          <div class="wf-node-sub">Not in CRM → ICP Discovery Agent finds and scores new leads</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <select class="filter-select"><option>All Stages</option><option selected>Decision</option><option>Comparison</option><option>Research</option></select>
+    <select class="filter-select"><option>All Industries</option><option>SaaS</option><option>Fintech</option></select>
+    <select class="filter-select"><option>Score ≥ 65</option><option>Score ≥ 75</option><option>Score ≥ 85</option></select>
+    <div class="date-chip">🕒 Last 24 hours</div>
+  </div>
+
+  <div class="signal-feed">
+    <div class="signal-card">
+      <div>
+        <div class="signal-query">"best MMM tools for SaaS attribution in 2026"</div>
+        <div class="signal-meta">
+          <span class="signal-tag tag-industry">SaaS</span>
+          <span class="signal-tag tag-stage-decision">Decision</span>
+          <span class="signal-tag tag-geo">US</span>
+          <span class="signal-tag tag-src-mkt">Market channel · treg.to</span>
+        </div>
+        <div class="signal-actions">
+          <button class="btn btn-primary" style="font-size:11px;padding:4px 10px">▶ Run ICP Discovery</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px">View Signal</button>
+        </div>
+      </div>
+      <div class="signal-score-wrap">
+        <div class="signal-score">87</div>
+        <div class="signal-score-label">Intent Score</div>
+      </div>
+    </div>
+
+    <div class="signal-card">
+      <div>
+        <div class="signal-query">"marketing attribution software comparison for fintech startup"</div>
+        <div class="signal-meta">
+          <span class="signal-tag tag-industry">Fintech</span>
+          <span class="signal-tag tag-stage-comparison">Comparison</span>
+          <span class="signal-tag tag-geo">UK</span>
+          <span class="signal-tag tag-src-crm">Existing CRM · Fintrust · Deepline</span>
+        </div>
+        <div class="signal-actions">
+          <button class="btn btn-primary" style="font-size:11px;padding:4px 10px">▶ Start Outreach Automation</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px">View Signal</button>
+        </div>
+      </div>
+      <div class="signal-score-wrap">
+        <div class="signal-score">82</div>
+        <div class="signal-score-label">Intent Score</div>
+      </div>
+    </div>
+
+    <div class="signal-card">
+      <div>
+        <div class="signal-query">"AI demand generation tools for B2B pipeline growth"</div>
+        <div class="signal-meta">
+          <span class="signal-tag tag-industry">B2B Software</span>
+          <span class="signal-tag tag-stage-decision">Decision</span>
+          <span class="signal-tag tag-geo">CA</span>
+          <span class="signal-tag tag-src-mkt">Market channel · Deepline</span>
+        </div>
+        <div class="signal-actions">
+          <button class="btn btn-primary" style="font-size:11px;padding:4px 10px">▶ Run ICP Discovery</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px">View Signal</button>
+        </div>
+      </div>
+      <div class="signal-score-wrap">
+        <div class="signal-score">78</div>
+        <div class="signal-score-label">Intent Score</div>
+      </div>
+    </div>
+
+    <div class="signal-card">
+      <div>
+        <div class="signal-query">"how do companies measure ROI from AI marketing tools"</div>
+        <div class="signal-meta">
+          <span class="signal-tag tag-industry">SaaS</span>
+          <span class="signal-tag tag-stage-research">Research</span>
+          <span class="signal-tag tag-geo">US</span>
+          <span class="signal-tag tag-src-crm">Existing CRM · Growthly · treg.to</span>
+        </div>
+        <div class="signal-actions">
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px">Watch Signal</button>
+        </div>
+      </div>
+      <div class="signal-score-wrap">
+        <div class="signal-score" style="color:var(--accent-amber)">69</div>
+        <div class="signal-score-label">Intent Score</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="annotation" style="margin-top:16px">
+    <strong>Signal Schema (Agent 01 output):</strong> <span class="mono">{ library_query_id, query_text, industry, intent_score (0–100), buying_stage, geo, source_channel (market | crm), provider (deepline | treg.to), crm_account_id?, route (outreach | icp_discovery) }</span> — Signals at or above the threshold (default 65) are routed automatically: <strong>crm_account_id present → Outreach automation</strong>; <strong>no CRM match → ICP Discovery</strong>. Research-stage signals stay on watch.
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     TAB: OUTREACH
+══════════════════════════════════ -->
+<div id="tab-outreach" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">✉️</div>
+    <div class="section-title">Outreach Sequences</div>
+    <div class="section-sub">Layer 3 · EasyRouter POWERFUL · Nango OAuth delivery · Human approval required</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+    <div class="outreach-example">
+      <div class="outreach-header">
+        <div class="outreach-icon">✉️</div>
+        <div>
+          <div class="outreach-title">Email 1 of 3 · Jenny Park, CMO at Growthly</div>
+          <div style="font-size:11px;color:var(--text-muted)">Triggered by Hermes signal #SI-2847</div>
+        </div>
+        <div class="outreach-status badge-dev">Draft</div>
+      </div>
+      <div class="outreach-body">
+        <div class="email-line"><div class="email-label">To:</div><div class="email-value">jenny.park@growthly.io</div></div>
+        <div class="email-line"><div class="email-label">From:</div><div class="email-value">team@bloomsignal.io</div></div>
+        <div class="email-line"><div class="email-label">Via:</div><div class="email-value">Nango OAuth → HubSpot</div></div>
+        <div class="email-line"><div class="email-label">Subject:</div><div class="email-subject">Your team was asking about MMM tools — here's what AI says</div></div>
+        <div class="email-body">
+          Hi Jenny,<br><br>
+          We noticed teams like yours are actively comparing <span class="email-highlight">"best MMM tools for SaaS attribution"</span> right now.<br><br>
+          Bloom helps growth teams turn that kind of buying intent into pipeline — we found <span class="email-highlight">3 specific opportunities</span> for Growthly worth acting on this quarter.<br><br>
+          Worth a 15-minute call this week?<br><br>
+          — The Bloom Team
+          <div style="margin-top:12px;padding:8px;background:var(--bg);border-radius:6px;border:1px solid var(--border);font-size:11px;color:var(--text-muted)">
+            Signal ref: <span class="signal-ref">SI-2847</span> · Score: 87 · Stage: Decision · Industry: SaaS · Delivery: Nango → HubSpot
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="approval-gate" style="margin-bottom:12px">
+        <div class="gate-badge">⏳ PENDING REVIEW</div>
+        <div class="gate-title">Outreach Agent — 6 Sequences Ready</div>
+        <div class="gate-desc">All sequences reference the specific Hermes AI signal that triggered discovery. Emails personalized per ICP persona. Delivery routed via Nango OAuth (HubSpot, LinkedIn Ads, Slack). No sends until you approve.</div>
+        <div class="gate-actions">
+          <button class="btn btn-success">✓ Approve & Send</button>
+          <button class="btn btn-warn">📝 Edit Draft</button>
+          <button class="btn btn-danger">✗ Reject</button>
+        </div>
+      </div>
+
+      <!-- Nango integration row -->
+      <div class="data-card" style="margin-bottom:12px">
+        <div class="map-header"><div class="map-title">Nango OAuth Integrations Active</div></div>
+        <div class="integrations-row">
+          <div class="integration-chip"><div class="int-dot" style="background:#FF7A59"></div>HubSpot</div>
+          <div class="integration-chip"><div class="int-dot" style="background:#4A154B"></div>Slack</div>
+          <div class="integration-chip"><div class="int-dot" style="background:#0A66C2"></div>LinkedIn Ads</div>
+          <div class="integration-chip"><div class="int-dot" style="background:#4285F4"></div>Google Ads</div>
+          <div class="integration-chip"><div class="int-dot" style="background:#E37400"></div>GA4</div>
+        </div>
+      </div>
+
+      <div class="data-card">
+        <div class="map-header"><div class="map-title">Sequence Stats</div></div>
+        <table class="spec-table">
+          <tr><th>Persona</th><th>Signals</th><th>Leads</th><th>Status</th></tr>
+          <tr><td>CMO / Head of Marketing</td><td>8</td><td>3</td><td style="color:var(--accent-amber)">Pending</td></tr>
+          <tr><td>RevOps Lead</td><td>4</td><td>2</td><td style="color:var(--accent-green)">Approved</td></tr>
+          <tr><td>VP Sales</td><td>2</td><td>1</td><td style="color:var(--accent-amber)">Pending</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     TAB: ICP DISCOVERY
+══════════════════════════════════ -->
+<div id="tab-icp" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">🎯</div>
+    <div class="section-title">ICP Discovery</div>
+    <div class="section-sub">Agent 02 · Layer 2 · Hermes /v1/research · treg.to execution</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div class="overview-row">
+    <div class="kpi-card"><div class="kpi-label">Companies Discovered</div><div class="kpi-value">161</div><div class="kpi-delta delta-up">↑ +24 this week</div></div>
+    <div class="kpi-card"><div class="kpi-label">ICP-Matched (≥70)</div><div class="kpi-value">94</div><div class="kpi-delta delta-up">58% match rate</div></div>
+    <div class="kpi-card"><div class="kpi-label">Hermes Research Tasks</div><div class="kpi-value">3</div><div class="kpi-delta delta-warn">Queued</div></div>
+    <div class="kpi-card"><div class="kpi-label">Monthly Target</div><div class="kpi-value">≥100</div><div class="kpi-delta delta-info">ICP-matched / month</div></div>
+  </div>
+
+  <div class="page-grid-2">
+    <div class="data-card">
+      <div class="map-header"><div class="map-title">ICP Configuration</div><div class="map-meta">Settings → ICP Config</div></div>
+      <table class="spec-table">
+        <tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td>Industries</td><td>SaaS, Fintech, B2B Software</td></tr>
+        <tr><td>Employee range</td><td>50–500</td></tr>
+        <tr><td>Geo</td><td>US, UK, CA</td></tr>
+        <tr><td>Target roles</td><td>CMO, VP Marketing, Head of Growth, RevOps, CFO</td></tr>
+        <tr><td>Intent trigger</td><td>Score ≥ 65 · comparison / decision stage</td></tr>
+        <tr><td>Enrichment threshold</td><td>ICP score ≥ 70</td></tr>
+        <tr><td>Research sources / signal</td><td>3 — LinkedIn + Crunchbase + Jobs</td></tr>
+      </table>
+    </div>
+    <div class="data-card">
+      <div class="map-header"><div class="map-title">Discovered Companies</div><div class="map-meta">From Intent Signal feed</div></div>
+      <table class="spec-table">
+        <tr><th>Company</th><th>Industry</th><th>Size</th><th>ICP</th></tr>
+        <tr><td>Growthly</td><td>SaaS</td><td>120</td><td style="color:var(--accent-green)">91</td></tr>
+        <tr><td>Dataloop Inc</td><td>SaaS</td><td>240</td><td style="color:var(--accent-green)">87</td></tr>
+        <tr><td>RevOps Co</td><td>Fintech</td><td>85</td><td style="color:var(--accent-green)">82</td></tr>
+        <tr><td>Fintrust</td><td>Fintech</td><td>310</td><td style="color:var(--accent-amber)">74</td></tr>
+        <tr><td>Northwind Cloud</td><td>B2B Software</td><td>60</td><td style="color:var(--text-muted)">61</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="annotation"><strong>How it works:</strong> each high-intent signal becomes a Hermes /v1/research prompt. treg.to runs the multi-step research (LinkedIn, Crunchbase, job boards), and results are scored against your ICP. Companies scoring ≥ 70 move to the Lead Agent. No outreach without approval.</div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     TAB: LEAD
+══════════════════════════════════ -->
+<div id="tab-lead" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">👤</div>
+    <div class="section-title">Lead Enrichment</div>
+    <div class="section-sub">Agent 03 · Layer 2–3 · treg.to · CreditGuard</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div class="overview-row">
+    <div class="kpi-card"><div class="kpi-label">Leads Enriched</div><div class="kpi-value">38</div><div class="kpi-delta delta-up">Target ≥ 60 / month</div></div>
+    <div class="kpi-card"><div class="kpi-label">Verified Emails</div><div class="kpi-value">33</div><div class="kpi-delta delta-up">87% verified</div></div>
+    <div class="kpi-card"><div class="kpi-label">High Fit</div><div class="kpi-value">21</div><div class="kpi-delta delta-info">Ready for outreach</div></div>
+    <div class="kpi-card"><div class="kpi-label">Credits This Cycle</div><div class="kpi-value">412</div><div class="kpi-delta delta-warn">CreditGuard capped</div></div>
+  </div>
+
+  <div class="page-grid-2">
+    <div class="data-card">
+      <div class="map-header"><div class="map-title">Enriched Leads</div><div class="map-meta">Decision-makers at ICP-matched companies</div></div>
+      <table class="spec-table">
+        <tr><th>Contact</th><th>Role</th><th>Company</th><th>Fit</th></tr>
+        <tr><td>Jenny Park</td><td>CMO</td><td>Growthly</td><td style="color:var(--accent-green)">High</td></tr>
+        <tr><td>Sarah Chen</td><td>Head of Growth</td><td>Dataloop Inc</td><td style="color:var(--accent-green)">High</td></tr>
+        <tr><td>Marcus Webb</td><td>RevOps Lead</td><td>RevOps Co</td><td style="color:var(--accent-green)">High</td></tr>
+        <tr><td>Tom Keane</td><td>VP Marketing</td><td>Fintrust</td><td style="color:var(--accent-amber)">Medium</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="approval-gate">
+        <div class="gate-badge">⏳ AWAITING APPROVAL</div>
+        <div class="gate-title">Lead Agent — Enrich 12 New Companies</div>
+        <div class="gate-desc">12 ICP-matched companies are ready for contact enrichment. Estimated cost: 96 credits. Enrichment does not start until you approve.</div>
+        <div class="gate-actions">
+          <button class="btn btn-success">✓ Approve</button>
+          <button class="btn btn-warn">📝 Review</button>
+          <button class="btn btn-danger">✗ Reject</button>
+        </div>
+      </div>
+      <div class="annotation">Every lead keeps its <strong>source signal</strong>, so outreach can reference the exact buyer query. No auto-contact and no CRM writes from this agent.</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     TAB: AD
+══════════════════════════════════ -->
+<div id="tab-ad" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">📣</div>
+    <div class="section-title">Ad Campaigns</div>
+    <div class="section-sub">Agent 05 · Layer 3 · LinkedIn Ads + Google Demand Gen · Phase 4</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div class="page-grid-2">
+    <div class="data-card">
+      <div class="map-header"><div class="map-title">Draft Campaigns</div><div class="map-meta">Built from intent signals + ICP segments</div></div>
+      <table class="spec-table">
+        <tr><th>Campaign</th><th>Channel</th><th>Audience</th><th>Daily budget</th></tr>
+        <tr><td>MMM tools — decision stage</td><td>LinkedIn Ads</td><td>CMOs · SaaS 50–500</td><td>$120</td></tr>
+        <tr><td>Attribution comparison</td><td>Google Demand Gen</td><td>Growth leads · US/UK</td><td>$80</td></tr>
+        <tr><td>Fintech RevOps retarget</td><td>LinkedIn Ads</td><td>RevOps · Fintech</td><td>$60</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="approval-gate">
+        <div class="gate-badge">⏳ AWAITING APPROVAL</div>
+        <div class="gate-title">Ad Agent — 3 Campaigns Ready to Launch</div>
+        <div class="gate-desc">Creative briefs, audiences and budgets are drafted. Launch goes through your own ad accounts connected via Nango OAuth. No ad spend until you approve.</div>
+        <div class="gate-actions">
+          <button class="btn btn-success">✓ Approve &amp; Launch</button>
+          <button class="btn btn-warn">📝 Review</button>
+          <button class="btn btn-danger">✗ Reject</button>
+        </div>
+      </div>
+      <div class="data-card">
+        <div class="map-header"><div class="map-title">Connected Ad Accounts</div></div>
+        <div class="integrations-row">
+          <div class="integration-chip"><div class="int-dot" style="background:#0A66C2"></div>LinkedIn Ads</div>
+          <div class="integration-chip"><div class="int-dot" style="background:#4285F4"></div>Google Ads</div>
+          <div class="integration-chip"><div class="int-dot" style="background:#E37400"></div>GA4</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     TAB: CONVERSION
+══════════════════════════════════ -->
+<div id="tab-conversion" class="tab-content">
+  <div class="section-header">
+    <div class="section-num">💰</div>
+    <div class="section-title">Conversion</div>
+    <div class="section-sub">Agent 06 · Layer 3 · Nango OAuth → HubSpot · Signal attribution</div>
+  </div>
+  <div class="section-divider"></div>
+
+  <div class="overview-row">
+    <div class="kpi-card"><div class="kpi-label">Deals Tracked</div><div class="kpi-value">21</div><div class="kpi-delta delta-up">↑ +5 this week</div></div>
+    <div class="kpi-card"><div class="kpi-label">Pipeline MRR</div><div class="kpi-value">$84K</div><div class="kpi-delta delta-up">Target $50K+</div></div>
+    <div class="kpi-card"><div class="kpi-label">Closed Won</div><div class="kpi-value">$12K</div><div class="kpi-delta delta-up">Attributed to signals</div></div>
+    <div class="kpi-card"><div class="kpi-label">Signal → Draft</div><div class="kpi-value">1.6h</div><div class="kpi-delta delta-info">Target &lt; 2h</div></div>
+  </div>
+
+  <div class="page-grid-2">
+    <div class="data-card">
+      <div class="map-header"><div class="map-title">Deals with Signal Attribution</div><div class="map-meta">Synced from HubSpot</div></div>
+      <table class="spec-table">
+        <tr><th>Company</th><th>Stage</th><th>MRR</th><th>Source signal</th></tr>
+        <tr><td>Growthly</td><td>Demo booked</td><td>$4.2K</td><td><span class="signal-ref">SI-2847</span></td></tr>
+        <tr><td>Dataloop Inc</td><td>Proposal</td><td>$6.8K</td><td><span class="signal-ref">SI-2812</span></td></tr>
+        <tr><td>RevOps Co</td><td>Closed won</td><td>$3.5K</td><td><span class="signal-ref">SI-2790</span></td></tr>
+        <tr><td>Fintrust</td><td>Qualified</td><td>$5.1K</td><td><span class="signal-ref">SI-2833</span></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="approval-gate">
+        <div class="gate-badge">⏳ AWAITING APPROVAL</div>
+        <div class="gate-title">Conversion Agent — 4 CRM Updates</div>
+        <div class="gate-desc">Create 2 deal records and move 2 deals to the next stage in HubSpot. Nothing is written to your CRM until you approve.</div>
+        <div class="gate-actions">
+          <button class="btn btn-success">✓ Approve</button>
+          <button class="btn btn-warn">📝 Review</button>
+          <button class="btn btn-danger">✗ Reject</button>
+        </div>
+      </div>
+      <div class="annotation">Closed revenue is attributed back to the original buyer-intent signal. Deal stage changes trigger Slack alerts.</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el => {
+    const on = el.dataset.tab === id;
+    el.classList.toggle('active', on);
+    if (on) el.closest('.nav-group').classList.add('open');
+  });
+  window.scrollTo(0,0);
+}
+function toggleGroup(head) { head.parentElement.classList.toggle('open'); }
+</script>
+</body>
+</html>
