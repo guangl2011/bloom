@@ -21,19 +21,19 @@ export function LeadsView({ leads }: { leads: LeadQualityViewModel }) {
   const accuracyOk = accuracy !== null && accuracy >= leads.aTierAccuracyTarget
   return (
     <>
-      <div className="tiles">
-        <div className="tile">
-          <div className="label">{t('leads.poolQuota')}</div>
-          <div className="value">
+      <div className="overview-row">
+        <div className="kpi-card">
+          <div className="kpi-label">{t('leads.poolQuota')}</div>
+          <div className="kpi-value">
             {leads.poolSize} / {leads.monthlyQuota}
           </div>
           <div className="meter" role="progressbar" aria-valuenow={leads.poolSize} aria-valuemin={0} aria-valuemax={leads.monthlyQuota}>
             <div className="meter__fill" style={{ width: `${poolFillPercent(leads)}%` }} />
           </div>
         </div>
-        <div className="tile">
-          <div className="label">{t('leads.accuracy', { target: Math.round(leads.aTierAccuracyTarget * 100) })}</div>
-          <div className="value">
+        <div className="kpi-card">
+          <div className="kpi-label">{t('leads.accuracy', { target: Math.round(leads.aTierAccuracyTarget * 100) })}</div>
+          <div className="kpi-value kpi-value--small">
             {accuracyMissing ? t('leads.noData') : `${Math.round(accuracy * 100)}%`}{' '}
             {accuracyMissing ? (
               <Badge tone="warn">{t('leads.badge.unverified')}</Badge>
@@ -44,9 +44,9 @@ export function LeadsView({ leads }: { leads: LeadQualityViewModel }) {
             )}
           </div>
         </div>
-        <div className="tile">
-          <div className="label">{t('leads.scoringModel')}</div>
-          <div className="value">{leads.scoringModel}</div>
+        <div className="kpi-card">
+          <div className="kpi-label">{t('leads.scoringModel')}</div>
+          <div className="kpi-value kpi-value--small mono">{leads.scoringModel}</div>
         </div>
       </div>
       <SectionCard

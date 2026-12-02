@@ -2,16 +2,18 @@ import type { ReactNode } from 'react'
 import { workflowRunsForPage, approvalQueueForPage } from '../lib/data'
 import { agentByHref, approvalsForAgent, runsForAgent } from '../lib/agents'
 import { getLocaleServer, translatorForLocale } from '../lib/i18n'
-import { RunsView } from './RunsView'
-import { ApprovalQueue } from './ApprovalQueue'
-import { EmptyState, SectionCard, SourceNote } from './ui'
+import { RunHistoryPanel } from './dashboard-ui'
+import { AgentApprovalGate } from './AgentApprovalGate'
+import { AgentStatRow } from './AgentStatRow'
+import { agentContentForPage } from '../lib/data'
 
 /**
- * Shared layout for the six Revenue Workforce agent pages (spec §4.1): the
- * agent header (v3.2 display name from the UI-layer catalog, localized), the
- * agent's runs, and — where the agent has one — its approval gate panel with
- * the Approve/Reject decision controls. Gate items are filtered to the agent
- * that raised them; nothing here changes backend agent code.
+ * Shared layout for the six Revenue Workforce agent pages (spec §4.1), in the
+ * reference order (restyle brief h): page header → stat cards (via children)
+ * → main content → approval-gate card → collapsed run history. The agent
+ * header carries the v3.2 display name (localized) and the AGENT 0X · LAYER N
+ * subtitle. Gate items are filtered to the agent that raised them; nothing
+ * here changes backend agent code or the decision flow.
  */
 export async function AgentPageView({ href, children }: { href: string; children?: ReactNode }) {
   const locale = await getLocaleServer()
@@ -28,43 +30,37 @@ export async function AgentPageView({ href, children }: { href: string; children
   const agentRuns = runsForAgent(runs, agent.id)
   const agentGates = approvalsForAgent(items, agent.id)
   const agentName = t(agent.nameKey)
+  const { content } = agentContentForPage()
 
   return (
     <main data-view={`agent-${agent.id}`} data-agent-id={agent.id}>
-      <div className="agent-head">
-        <span className="agent-num">{agent.number}</span>
-        <div className="page-header">
-          <h2>{agentName}</h2>
+      <div className="section-header-wrap">
+        <div className="section-header">
+          <div className="section-num" aria-hidden="true">
+            {t('pageHeader.agent.emoji')}
+          </div>
+          <h1 className="section-title">{agentName}</h1>
+          <div className="section-sub">
+            {t('pageHeader.agent.subtitle', { number: agent.number, layer: agent.layer })}
+          </div>
         </div>
+        <div className="section-divider" />
       </div>
-      <p className="lede">{t(agent.missionKey)}</p>
+
+      <AgentStatRow href={href} content={content} />
+
       {children}
-      <SectionCard title={t('agentPage.runs.title')} subtitle={t('agentPage.runs.subtitle')}>
-        {agentRuns.length === 0 ? (
-          <EmptyState>{t('agentPage.runs.empty')}</EmptyState>
-        ) : (
-          <RunsView runs={agentRuns} />
-        )}
-      </SectionCard>
-      <SourceNote source={runsSource} />
+
       {agent.hasApprovalGate ? (
-        <>
-          <SectionCard
-            title={t('agentPage.gate.title', { name: agentName })}
-            subtitle={t('agentPage.gate.subtitle')}
-          >
-            {agentGates.length === 0 ? (
-              <EmptyState>{t('agentPage.gate.empty', { name: agentName })}</EmptyState>
-            ) : (
-              <ApprovalQueue initialItems={agentGates} />
-            )}
-          </SectionCard>
-          <SourceNote source={queueSource} />
-        </>
+        <AgentApprovalGate initialItems={agentGates} runs={agentRuns} agentName={agentName} />
+      ) : (
+        <div className="gate-empty">{t('gate.empty')}</div>
+      )}
+
+      <RunHistoryPanel runs={agentRuns} />
+      {runsSource === 'sample' || queueSource === 'sample' ? (
+        <p className="source-note">{t('ui.sourceNote.sample')}</p>
       ) : null}
-      <p className="source-note">
-        {t('agentPage.backendIdNote')} <code>{agent.id}</code>
-      </p>
     </main>
   )
 }

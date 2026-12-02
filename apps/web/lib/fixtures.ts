@@ -11,6 +11,16 @@
  */
 import type { ApprovalItemView, CreditsView, LeadQualityView, TransactionView, WorkflowRunView } from './view-models'
 import { aTierAccuracy, usageBreakdown } from './view-models'
+import type {
+  AdAccountView,
+  CampaignDraftView,
+  DealView,
+  DiscoveredCompanyView,
+  EnrichedLeadView,
+  IntentSignalView,
+  OutreachDraftView,
+  SequenceStatView,
+} from './agent-content'
 
 export const REFERENCE_WORKSPACE_ID = 'display-factory-wholesale'
 
@@ -175,3 +185,111 @@ export const SAMPLE_LEADS: LeadQualityView = {
   ],
   scoredAt: '2026-11-03T06:05:00Z',
 }
+
+// ── Agent-page content (restyle brief h) — fixture path until D3b wires the
+// agent outputs; the views render these models unchanged on the live path.
+
+export const SAMPLE_INTENT_SIGNALS: IntentSignalView[] = [
+  {
+    id: 'SI-2847',
+    query: 'best MMM tools for SaaS attribution in 2026',
+    industry: 'SaaS',
+    stage: 'decision',
+    geo: 'US',
+    sourceChannel: 'market',
+    provider: 'treg.to',
+    intentScore: 87,
+    route: 'icp',
+  },
+  {
+    id: 'SI-2844',
+    query: 'marketing attribution software comparison for fintech startup',
+    industry: 'Fintech',
+    stage: 'comparison',
+    geo: 'UK',
+    sourceChannel: 'crm',
+    crmAccount: 'Fintrust',
+    provider: 'deepline',
+    intentScore: 82,
+    route: 'outreach',
+  },
+  {
+    id: 'SI-2841',
+    query: 'AI demand generation tools for B2B pipeline growth',
+    industry: 'B2B Software',
+    stage: 'decision',
+    geo: 'CA',
+    sourceChannel: 'market',
+    provider: 'deepline',
+    intentScore: 78,
+    route: 'icp',
+  },
+  {
+    id: 'SI-2838',
+    query: 'how do companies measure ROI from AI marketing tools',
+    industry: 'SaaS',
+    stage: 'research',
+    geo: 'US',
+    sourceChannel: 'crm',
+    crmAccount: 'Growthly',
+    provider: 'treg.to',
+    intentScore: 69,
+    route: 'outreach',
+  },
+]
+
+export const SAMPLE_DISCOVERED_COMPANIES: DiscoveredCompanyView[] = [
+  { id: 'co-001', company: 'Growthly', industry: 'SaaS', size: 120, icpScore: 91 },
+  { id: 'co-002', company: 'Dataloop Inc', industry: 'SaaS', size: 240, icpScore: 87 },
+  { id: 'co-003', company: 'RevOps Co', industry: 'Fintech', size: 85, icpScore: 82 },
+  { id: 'co-004', company: 'Fintrust', industry: 'Fintech', size: 310, icpScore: 74 },
+  { id: 'co-005', company: 'Northwind Cloud', industry: 'B2B Software', size: 60, icpScore: 61 },
+]
+
+export const SAMPLE_ENRICHED_LEADS: EnrichedLeadView[] = [
+  { id: 'lead-001', contact: 'Jenny Park', role: 'CMO', company: 'Growthly', fit: 'high' },
+  { id: 'lead-002', contact: 'Sarah Chen', role: 'Head of Growth', company: 'Dataloop Inc', fit: 'high' },
+  { id: 'lead-003', contact: 'Marcus Webb', role: 'RevOps Lead', company: 'RevOps Co', fit: 'high' },
+  { id: 'lead-004', contact: 'Tom Keane', role: 'VP Marketing', company: 'Fintrust', fit: 'medium' },
+]
+
+export const SAMPLE_OUTREACH_DRAFT: OutreachDraftView = {
+  id: 'od-001',
+  contact: 'Jenny Park',
+  contactRole: 'CMO',
+  company: 'Growthly',
+  to: 'jenny.park@growthly.io',
+  from: 'team@bloomsignal.io',
+  subject: 'Your team was asking about MMM tools — here\u2019s what AI says',
+  body: 'Hi Jenny,\n\nWe noticed teams like yours are actively comparing \u201cbest MMM tools for SaaS attribution\u201d right now.\n\nBloom helps growth teams turn that kind of buying intent into pipeline — we found 3 specific opportunities for Growthly worth acting on this quarter.\n\nWorth a 15-minute call this week?\n\n— The Bloom Team',
+  signalRef: 'SI-2847',
+  signalScore: 87,
+  stage: 'decision',
+  industry: 'SaaS',
+  status: 'draft',
+}
+
+export const SAMPLE_SEQUENCE_STATS: SequenceStatView[] = [
+  { persona: 'CMO / Head of Marketing', signals: 8, leads: 3, status: 'pending' },
+  { persona: 'RevOps Lead', signals: 4, leads: 2, status: 'approved' },
+  { persona: 'VP Sales', signals: 2, leads: 1, status: 'pending' },
+]
+
+export const SAMPLE_CAMPAIGNS: CampaignDraftView[] = [
+  { id: 'cmp-001', campaign: 'MMM tools — decision stage', channel: 'LinkedIn Ads', audience: 'CMOs · SaaS 50–500', dailyBudgetUsd: 120 },
+  { id: 'cmp-002', campaign: 'Attribution comparison', channel: 'Google Demand Gen', audience: 'Growth leads · US/UK', dailyBudgetUsd: 80 },
+  { id: 'cmp-003', campaign: 'Fintech RevOps retarget', channel: 'LinkedIn Ads', audience: 'RevOps · Fintech', dailyBudgetUsd: 60 },
+]
+
+export const SAMPLE_AD_ACCOUNTS: AdAccountView[] = [
+  { name: 'LinkedIn Ads', dotColor: '#0A66C2' },
+  { name: 'Google Ads', dotColor: '#4285F4' },
+  { name: 'GA4', dotColor: '#E37400' },
+]
+
+export const SAMPLE_DEALS: DealView[] = [
+  { id: 'deal-001', company: 'Growthly', stage: 'Demo booked', mrrUsd: 4200, sourceSignal: 'SI-2847', won: false },
+  { id: 'deal-002', company: 'Dataloop Inc', stage: 'Proposal', mrrUsd: 6800, sourceSignal: 'SI-2812', won: false },
+  { id: 'deal-003', company: 'RevOps Co', stage: 'Closed won', mrrUsd: 3500, sourceSignal: 'SI-2790', won: true },
+  { id: 'deal-004', company: 'Fintrust', stage: 'Qualified', mrrUsd: 5100, sourceSignal: 'SI-2833', won: false },
+]

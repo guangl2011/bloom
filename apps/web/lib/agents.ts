@@ -16,8 +16,14 @@ export interface AgentCatalogEntry {
   nameKey: TranslationKey
   /** Roster number (spec §4). */
   number: string
+  /** Workforce layer shown on the agent card ('AGENT 0X · LAYER N'). */
+  layer: string
+  /** Card top-stripe colour (reference design agent grid). */
+  accentColor: string
   /** Dictionary key for the one-line mission from the spec §4 roster. */
   missionKey: TranslationKey
+  /** Dictionary key for the amber '⚠ limit' line on the agent card. */
+  limitKey: TranslationKey
   /** Sidebar route for the agent page. */
   href: string
   /**
@@ -32,7 +38,10 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     id: 'revenue-intelligence',
     nameKey: 'agents.revenue-intelligence.name',
     number: '01',
+    layer: '1',
+    accentColor: '#F97316',
     missionKey: 'agents.revenue-intelligence.mission',
+    limitKey: 'agents.revenue-intelligence.limit',
     href: '/intent-signal',
     hasApprovalGate: true,
   },
@@ -40,7 +49,10 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     id: 'icp',
     nameKey: 'agents.icp.name',
     number: '02',
+    layer: '2',
+    accentColor: '#10B981',
     missionKey: 'agents.icp.mission',
+    limitKey: 'agents.icp.limit',
     href: '/icp-discovery',
     hasApprovalGate: false,
   },
@@ -48,7 +60,10 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     id: 'lead',
     nameKey: 'agents.lead.name',
     number: '03',
+    layer: '2–3',
+    accentColor: '#F59E0B',
     missionKey: 'agents.lead.mission',
+    limitKey: 'agents.lead.limit',
     href: '/lead',
     hasApprovalGate: true,
   },
@@ -56,7 +71,10 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     id: 'outreach',
     nameKey: 'agents.outreach.name',
     number: '04',
+    layer: '3',
+    accentColor: '#EC4899',
     missionKey: 'agents.outreach.mission',
+    limitKey: 'agents.outreach.limit',
     href: '/outreach',
     hasApprovalGate: true,
   },
@@ -64,7 +82,10 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     id: 'ad',
     nameKey: 'agents.ad.name',
     number: '05',
+    layer: '3',
+    accentColor: '#A855F7',
     missionKey: 'agents.ad.mission',
+    limitKey: 'agents.ad.limit',
     href: '/ad',
     hasApprovalGate: true,
   },
@@ -72,7 +93,10 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     id: 'conversion',
     nameKey: 'agents.conversion.name',
     number: '06',
+    layer: '3',
+    accentColor: '#14B8A6',
     missionKey: 'agents.conversion.mission',
+    limitKey: 'agents.conversion.limit',
     href: '/conversion',
     hasApprovalGate: true,
   },

@@ -38,7 +38,11 @@ function NavGroup({
   children?: ReactNode
 }) {
   const { t } = useLocale()
-  const [open, setOpen] = useState(defaultOpen)
+  // Restyle brief b: when the current page lives inside this group, the group
+  // starts open with the active item highlighted — Revenue Workforce no
+  // longer stays collapsed on /outreach or /intent-signal.
+  const containsCurrentPage = items.some((item) => isActive(pathname, item.href))
+  const [open, setOpen] = useState(defaultOpen || containsCurrentPage)
 
   return (
     <div className={`nav-group${open ? ' open' : ''}`} data-nav-group={id}>

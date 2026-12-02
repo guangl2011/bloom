@@ -1,15 +1,18 @@
-import Link from 'next/link'
 import { workflowRunsForPage, approvalQueueForPage } from '../../lib/data'
-import { RunsView } from '../../components/RunsView'
 import { ApprovalQueue } from '../../components/ApprovalQueue'
-import { SectionCard, SourceNote } from '../../components/ui'
-import { AGENT_CATALOG, agentDisplayName } from '../../lib/agents'
+import { PageHeader, StatCard, RunHistoryPanel } from '../../components/dashboard-ui'
+import { agentDisplayName } from '../../lib/agents'
 import { getLocaleServer, translatorForLocale } from '../../lib/i18n'
 
 // Live path: pipeline state must read the deployment database at request time,
 // not the fixture snapshot baked in at build time (live-stack validation).
 export const dynamic = 'force-dynamic'
 
+/**
+ * Pipeline — reference layout (restyle brief e/h): header → stat cards →
+ * approval queue → collapsed run history at the bottom. The runs table no
+ * longer sits mid-page; it lives in the 'Run history (N)' panel.
+ */
 export default async function PipelinePage() {
   const locale = await getLocaleServer()
   const t = translatorForLocale(locale)
@@ -21,55 +24,43 @@ export default async function PipelinePage() {
 
   const pending = items.filter((item) => item.status === 'pending')
   const attention = runs.filter((run) => run.status === 'failed' || run.status === 'retrying')
+  const agentsWithGates = [...new Set(pending.map((item) => agentDisplayName(item.requestedBy, locale)))]
 
   return (
     <main data-view="pipeline">
-      <div className="page-header">
-        <h2>{t('pipeline.title')}</h2>
-        <p className="lede">{t('pipeline.lede')}</p>
+      <PageHeader
+        emoji={t('pageHeader.pipeline.emoji')}
+        title={t('pipeline.title')}
+        subtitle={t('pageHeader.pipeline.subtitle')}
+      />
+
+      <div className="overview-row">
+        <StatCard
+          label={t('pipeline.tile.pendingGates')}
+          value={pending.length}
+          caption={t('pipeline.queue.subtitle')}
+          captionTone="warn"
+        />
+        <StatCard
+          label={t('pipeline.tile.runsAttention')}
+          value={attention.length}
+          caption={t('pipeline.runs.subtitle')}
+          captionTone="info"
+        />
+        <StatCard
+          label={t('pipeline.tile.agentsWithGates')}
+          value={agentsWithGates.length > 0 ? agentsWithGates.join(', ') : '—'}
+          caption={t('pipeline.agents.subtitle')}
+          captionTone="info"
+        />
       </div>
 
-      <div className="tiles">
-        <div className="tile">
-          <div className="label">{t('pipeline.tile.pendingGates')}</div>
-          <div className="value">{pending.length}</div>
-        </div>
-        <div className="tile">
-          <div className="label">{t('pipeline.tile.runsAttention')}</div>
-          <div className="value">{attention.length}</div>
-        </div>
-        <div className="tile">
-          <div className="label">{t('pipeline.tile.agentsWithGates')}</div>
-          <div className="value">
-            {[...new Set(pending.map((item) => agentDisplayName(item.requestedBy, locale)))].join(', ') || '—'}
-          </div>
-        </div>
-      </div>
+      <ApprovalQueue initialItems={items} />
 
-      <SectionCard title={t('runs.title')} subtitle={t('pipeline.runs.subtitle')}>
-        <RunsView runs={runs} />
-      </SectionCard>
-      <SourceNote source={runsSource} />
-
-      <SectionCard
-        title={t('pipeline.queue.title', { count: pending.length })}
-        subtitle={t('pipeline.queue.subtitle')}
-      >
-        <ApprovalQueue initialItems={items} />
-      </SectionCard>
-      <SourceNote source={queueSource} />
-
-      <SectionCard title={t('pipeline.agents.title')} subtitle={t('pipeline.agents.subtitle')}>
-        <ul>
-          {AGENT_CATALOG.map((agent) => (
-            <li key={agent.id}>
-              <Link href={agent.href}>
-                {agent.number} · {t(agent.nameKey)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
+      <RunHistoryPanel runs={runs} />
+      {runsSource === 'sample' || queueSource === 'sample' ? (
+        <p className="source-note">{t('ui.sourceNote.sample')}</p>
+      ) : null}
     </main>
   )
 }
