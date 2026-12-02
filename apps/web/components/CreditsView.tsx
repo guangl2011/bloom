@@ -14,18 +14,18 @@ export function CreditsView({ credits }: { credits: CreditsViewModel }) {
   }
   return (
     <>
-      <div className="tiles">
-        <div className="tile">
-          <div className="label">{t('credits.balance')}</div>
-          <div className="value">{t('credits.balanceValue', { value: formatCredits(credits.balanceCredits) })}</div>
+      <div className="overview-row">
+        <div className="kpi-card">
+          <div className="kpi-label">{t('credits.balance')}</div>
+          <div className="kpi-value">{t('credits.balanceValue', { value: formatCredits(credits.balanceCredits) })}</div>
         </div>
-        <div className="tile">
-          <div className="label">{t('credits.period')}</div>
-          <div className="value">{formatPeriodLabel(new Date(credits.periodStart), locale)}</div>
+        <div className="kpi-card">
+          <div className="kpi-label">{t('credits.period')}</div>
+          <div className="kpi-value kpi-value--small">{formatPeriodLabel(new Date(credits.periodStart), locale)}</div>
         </div>
-        <div className="tile">
-          <div className="label">{t('credits.workspace')}</div>
-          <div className="value">{credits.workspaceId}</div>
+        <div className="kpi-card">
+          <div className="kpi-label">{t('credits.workspace')}</div>
+          <div className="kpi-value kpi-value--small mono">{credits.workspaceId}</div>
         </div>
       </div>
       <SectionCard title={t('credits.usage.title')} subtitle={t('credits.usage.subtitle')}>

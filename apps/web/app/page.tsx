@@ -1,15 +1,17 @@
 import Link from 'next/link'
 import { loadCredits, loadApprovalQueue, loadLeadQuality, loadWorkflowRuns } from '../lib/data'
-import { AGENT_CATALOG, agentDisplayName } from '../lib/agents'
+import { AGENT_CATALOG } from '../lib/agents'
 import { getLocaleServer, translatorForLocale } from '../lib/i18n'
+import { PageHeader, StatCard, AgentStatusRow } from '../components/dashboard-ui'
 import { formatCredits } from '../lib/view-models'
 
 /**
- * Overview — the ops surfaces at a glance, mapped into the v3.2 IA: tiles link
- * into the sidebar destinations (Pipeline, agent pages, Settings → Credits &
- * Billing) and the agent roster renders the v3.2 display names from the
- * UI-layer catalog. Data comes through the dashboard seam (fixture path until
- * D3b/D3f wire their services).
+ * Overview — the reference-design landing page (restyle brief f): hero spec
+ * block, four clickable stat cards, and the six-agent roster in the
+ * Agents-page card style. Tiles link into the sidebar destinations; data
+ * comes through the dashboard seam (fixture path until D3b/D3f wire their
+ * services). Developer-facing notes (display-names note, health endpoint)
+ * were removed with the restyle.
  */
 export default async function OverviewPage() {
   const locale = await getLocaleServer()
@@ -25,66 +27,103 @@ export default async function OverviewPage() {
 
   return (
     <main data-view="overview">
-      <div className="page-header">
-        <h2>{t('overview.title')}</h2>
-        <p className="lede">{t('overview.lede')}</p>
-      </div>
-      <div className="tiles">
-        <div className="tile">
-          <div className="label">{t('overview.tile.pendingApprovals')}</div>
-          <div className="value">
-            {pendingApprovals} · <Link href="/pipeline">{t('overview.link.pipeline')}</Link>
+      <PageHeader
+        emoji={t('pageHeader.overview.emoji')}
+        title={t('overview.title')}
+        subtitle={t('pageHeader.overview.subtitle')}
+      />
+
+      <section className="hero-spec">
+        <div className="hero-title">{t('overview.hero.title')}</div>
+        <div className="hero-sub">{t('overview.hero.subtitle')}</div>
+        <div className="hero-meta-row">
+          <div className="hero-meta-item">
+            <div className="hero-meta-label">{t('overview.hero.meta.package')}</div>
+            <div className="hero-meta-val">
+              <strong>{t('overview.hero.meta.packageValue')}</strong>
+            </div>
+          </div>
+          <div className="hero-meta-item">
+            <div className="hero-meta-label">{t('overview.hero.meta.deployment')}</div>
+            <div className="hero-meta-val">{t('overview.hero.meta.deploymentValue')}</div>
+          </div>
+          <div className="hero-meta-item">
+            <div className="hero-meta-label">{t('overview.hero.meta.agents')}</div>
+            <div className="hero-meta-val">
+              <strong>6</strong> {t('overview.hero.meta.agentsValue')}
+            </div>
           </div>
         </div>
-        <div className="tile">
-          <div className="label">{t('overview.tile.creditBalance')}</div>
-          <div className="value">
-            {formatCredits(credits.balanceCredits)} ·{' '}
-            <Link href="/settings/credits">{t('overview.link.credits')}</Link>
-          </div>
-        </div>
-        <div className="tile">
-          <div className="label">{t('overview.tile.leadPool')}</div>
-          <div className="value">
-            {leads.poolSize} / {leads.monthlyQuota} · <Link href="/lead">{t('overview.link.leadAgent')}</Link>
-          </div>
-        </div>
-        <div className="tile">
-          <div className="label">{t('overview.tile.runsAttention')}</div>
-          <div className="value">
-            {failedRuns} · <Link href="/pipeline">{t('overview.link.pipeline')}</Link>
-          </div>
-        </div>
-      </div>
-      <section className="card">
-        <header>
-          <h3>{t('overview.roster.title')}</h3>
-          <span className="subtitle">
-            {t('overview.roster.subtitle')}{' '}
-            <Link href="/agents">{t('overview.roster.detailLink')}</Link>
-          </span>
-        </header>
-        <ul>
-          {AGENT_CATALOG.map((agent) => (
-            <li key={agent.id}>
-              <strong>
-                <Link href={agent.href}>{t(agent.nameKey)}</Link>
-              </strong>{' '}
-              — {t(agent.missionKey).split(';')[0]}
-              {runs.some((run) => run.agentId === agent.id)
-                ? null
-                : ` ${t('overview.roster.noRuns')}`}
-            </li>
-          ))}
-        </ul>
-        <p className="lede">
-          {t('overview.displayNamesNote', {
-            agent01: agentDisplayName('revenue-intelligence', locale),
-            agent02: agentDisplayName('icp', locale),
-          })}{' '}
-          {t('overview.healthEndpoint')} <code>/health</code>
-        </p>
       </section>
+
+      <div className="overview-row">
+        <StatCard
+          label={t('overview.tile.pendingApprovals')}
+          value={pendingApprovals}
+          caption={t('overview.tile.pendingApprovalsCaption')}
+          captionTone="info"
+          href="/pipeline"
+        />
+        <StatCard
+          label={t('overview.tile.creditBalance')}
+          value={formatCredits(credits.balanceCredits)}
+          caption={t('overview.tile.creditBalanceCaption')}
+          captionTone="info"
+          href="/settings/credits"
+        />
+        <StatCard
+          label={t('overview.tile.leadPool')}
+          value={`${leads.poolSize} / ${leads.monthlyQuota}`}
+          caption={t('overview.tile.leadPoolCaption')}
+          captionTone="up"
+          href="/lead"
+        />
+        <StatCard
+          label={t('overview.tile.runsAttention')}
+          value={failedRuns}
+          caption={t('overview.tile.runsAttentionCaption')}
+          captionTone="warn"
+          href="/pipeline"
+        />
+      </div>
+
+      <div className="section-header">
+        <div className="section-title">{t('overview.roster.title')}</div>
+        <div className="section-sub">{t('overview.roster.subtitle')}</div>
+      </div>
+      <div className="agent-grid">
+        {AGENT_CATALOG.map((agent) => {
+          const agentRuns = runs.filter((run) => run.agentId === agent.id)
+          const pendingGates = approvals.filter(
+            (item) => item.requestedBy === agent.id && item.status === 'pending',
+          ).length
+          const hasPendingGates = agent.hasApprovalGate && pendingGates > 0
+          const dot = agentRuns.some((run) => run.status === 'running')
+            ? 'running'
+            : hasPendingGates || agentRuns.some((run) => run.status === 'retrying')
+              ? 'queued'
+              : 'idle'
+          return (
+            <Link
+              key={agent.id}
+              href={agent.href}
+              className="agent-card"
+              style={{ '--accent-color': agent.accentColor } as React.CSSProperties}
+            >
+              <div className="agent-num">
+                {t('agents.card.label', { number: agent.number, layer: agent.layer })}
+              </div>
+              <div className="agent-name">{t(agent.nameKey)}</div>
+              <div className="agent-role">{t(agent.missionKey)}</div>
+              <div className="agent-limit">⚠ {t(agent.limitKey)}</div>
+              <AgentStatusRow
+                dot={dot}
+                label={`${agentRuns.length} ${t('runHistory.col.run')} · ${pendingGates} ${t('approvals.col.decision')}`}
+              />
+            </Link>
+          )
+        })}
+      </div>
     </main>
   )
 }

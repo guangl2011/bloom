@@ -41,11 +41,12 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="empty-state">{children}</div>
 }
 
+/**
+ * Source note — the fixture-path disclosure only. The live-data line is
+ * developer copy and was removed with the restyle (Richard's brief a).
+ */
 export function SourceNote({ source }: { source: 'sample' | 'service' }) {
   const { t } = useLocale()
-  return (
-    <p className="source-note">
-      {source === 'sample' ? t('ui.sourceNote.sample') : t('ui.sourceNote.live')}
-    </p>
-  )
+  if (source === 'service') return null
+  return <p className="source-note">{t('ui.sourceNote.sample')}</p>
 }

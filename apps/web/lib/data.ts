@@ -9,6 +9,17 @@
  */
 import type { DashboardData, DataSource, WorkflowRunView, ApprovalItemView } from './view-models'
 import { SAMPLE_APPROVALS, SAMPLE_CREDITS, SAMPLE_LEADS, SAMPLE_RUNS } from './fixtures'
+import type { AgentPageContent } from './agent-content'
+import {
+  SAMPLE_AD_ACCOUNTS,
+  SAMPLE_CAMPAIGNS,
+  SAMPLE_DEALS,
+  SAMPLE_DISCOVERED_COMPANIES,
+  SAMPLE_ENRICHED_LEADS,
+  SAMPLE_INTENT_SIGNALS,
+  SAMPLE_OUTREACH_DRAFT,
+  SAMPLE_SEQUENCE_STATS,
+} from './fixtures'
 import { listDecisions } from './decision-store'
 import { liveApprovalQueue, liveCredits, liveWorkflowRuns } from './data-pg'
 
@@ -119,4 +130,25 @@ export function loadLeadQuality(): { leads: DashboardData['leads']; source: Data
  */
 export async function leadsForPage(): Promise<{ leads: DashboardData['leads']; source: DataSource }> {
   return loadLeadQuality()
+}
+
+/**
+ * Agent-page content (restyle brief h) — signals, companies, leads, drafts,
+ * campaigns and deals. Fixture path until the agent service (D3b) exposes
+ * these outputs; the swap point mirrors the readers above.
+ */
+export function agentContentForPage(): { content: AgentPageContent; source: DataSource } {
+  return {
+    content: {
+      signals: SAMPLE_INTENT_SIGNALS,
+      companies: SAMPLE_DISCOVERED_COMPANIES,
+      enrichedLeads: SAMPLE_ENRICHED_LEADS,
+      draft: SAMPLE_OUTREACH_DRAFT,
+      sequenceStats: SAMPLE_SEQUENCE_STATS,
+      campaigns: SAMPLE_CAMPAIGNS,
+      adAccounts: SAMPLE_AD_ACCOUNTS,
+      deals: SAMPLE_DEALS,
+    },
+    source: 'sample',
+  }
 }

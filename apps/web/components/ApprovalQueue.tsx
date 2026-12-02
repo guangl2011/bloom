@@ -8,7 +8,7 @@ import { useApprovalQueue, submitDecisionToApi, type DecideApproval } from './us
 
 /**
  * The approval console — where every hard gate (email_send, crm_write, …)
- * waits for a named human decision. Approve/reject posts through the approval
+ * waits for a named human decision. Approve/reject post through the approval
  * gateway; nothing executes without the recorded decision (spec locked
  * decision 10). Gate actions stay exactly Approve/Reject in both languages —
  * no Review action (spec D2).
