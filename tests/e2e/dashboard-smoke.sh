@@ -5,17 +5,24 @@ set -euo pipefail
 
 BASE_URL=${BASE_URL:-http://127.0.0.1:3000}
 
-# route -> data-view marker the page must render
+# route -> data-view marker the page must render (dashboard v3.2 IA per spec §4.1)
 declare -A VIEWS=(
   ["/"]="overview"
-  ["/runs"]="runs"
-  ["/approvals"]="approvals"
-  ["/credits"]="credits"
-  ["/leads"]="leads"
+  ["/pipeline"]="pipeline"
+  ["/agents"]="agents"
+  ["/intent-signal"]="agent-revenue-intelligence"
+  ["/icp-discovery"]="agent-icp"
+  ["/lead"]="agent-lead"
+  ["/outreach"]="agent-outreach"
+  ["/ad"]="agent-ad"
+  ["/conversion"]="agent-conversion"
+  ["/settings/icp-config"]="settings-icp-config"
+  ["/settings/integrations"]="settings-integrations"
+  ["/settings/credits"]="settings-credits"
 )
 
 failed=0
-for route in "/" "/runs" "/approvals" "/credits" "/leads"; do
+for route in "/" "/pipeline" "/agents" "/intent-signal" "/icp-discovery" "/lead" "/outreach" "/ad" "/conversion" "/settings/icp-config" "/settings/integrations" "/settings/credits"; do
   view=${VIEWS[$route]}
   url="${BASE_URL}${route}"
   if html=$(curl -fsS --retry 10 --retry-delay 2 --retry-connrefused "$url"); then
