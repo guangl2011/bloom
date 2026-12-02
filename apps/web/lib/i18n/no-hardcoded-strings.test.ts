@@ -12,8 +12,8 @@ import { join } from 'node:path'
 const WEB_ROOT = join(__dirname, '..', '..')
 const SCAN_DIRS = ['components', 'app'].map((dir) => join(WEB_ROOT, dir))
 
-/** Attributes whose values are code, not copy. */
-const EXEMPT_ATTRIBUTES = /className|data-[\w-]+|aria-[\w-]+|type=|href=|key=|id=|lang=|title=/g
+/** Attributes whose values are code, not copy — blanked before scanning. */
+const EXEMPT_ATTRIBUTES = /\b(?:className|data-[\w-]+|aria-[\w-]+|href|type|key)=\{?["'][^"']*["']\}?/g
 /** English-looking token sequence inside JSX text or a literal. */
 const ENGLISH_TEXT = /\b[A-Z][a-z]+(?:[ '-][A-Za-z][a-z]+)+\b/
 
@@ -37,8 +37,7 @@ function scrub(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/^\s*\/\/.*$/gm, ' ')
-    .replace(/(className|data-[\w-]+|aria-[\w-]+)=\{?["'][^"']*["']\}?/g, ' ')
-    .replace(/(href|type|key)=\{?["'][^"']*["']\}?/g, ' ')
+    .replace(EXEMPT_ATTRIBUTES, ' ')
 }
 
 describe('no bare English copy in view components and pages (spec art_FqHbxDaa)', () => {
