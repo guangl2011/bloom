@@ -1,3 +1,5 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import type { WorkflowRunStatus } from '../lib/view-models'
 import { useLocale } from '../lib/i18n/LocaleProvider'

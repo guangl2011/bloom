@@ -1,3 +1,5 @@
+'use client'
+
 import type { LeadQualityView as LeadQualityViewModel } from '../lib/view-models'
 import { formatTimestamp } from '../lib/view-models'
 import { useLocale } from '../lib/i18n/LocaleProvider'

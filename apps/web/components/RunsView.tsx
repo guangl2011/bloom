@@ -1,3 +1,5 @@
+'use client'
+
 import type { WorkflowRunView } from '../lib/view-models'
 import { formatDuration, formatTimestamp } from '../lib/view-models'
 import { useLocale } from '../lib/i18n/LocaleProvider'
