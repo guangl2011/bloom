@@ -27,7 +27,8 @@ import { compileWorkflowConfig, FieldMap, parseWorkflowConfig, runtimeConfigFrom
 import { activateAgents, type AgentToolset } from '@bloom/svc-agents/roster'
 import { HermesAgentRuntime, type AgentRunRecord } from '@bloom/svc-agents/hermes'
 import { defaultSkillsRoot, loadAllSkills } from '@bloom/svc-agents/skills'
-import { createMockAdsAdapter, createMockLeadSourceTool, type MockCampaign, type MockCandidate } from '@bloom/svc-agents/tools'
+import { createMockAdsAdapter, createMockLeadSourceTool, type MockCampaign } from '@bloom/svc-agents/tools'
+import { DFW_CANDIDATES } from './reference-fixtures'
 import { createApprovalGate } from '@bloom/svc-approval/gate'
 import { PgApprovalStore } from '@bloom/svc-approval/store-pg'
 import { createCrmAdapter, InMemoryCrmStore } from '@bloom/adapter-crm'
@@ -100,33 +101,6 @@ const DFW_SIGNALS: readonly ScanSignal[] = [
     url: 'https://trade.example/dfw/pl-racking',
     source: 'obvious',
     snippet: 'Sourcing warehouse and shopfloor racking suppliers in PL regions',
-  },
-]
-
-const DFW_CANDIDATES: readonly MockCandidate[] = [
-  {
-    company: 'Nordhandel GmbH',
-    contact: 'einkauf@nordhandel.example',
-    country: 'DE',
-    signals: { product_fit: 0.92, growth_signal: 0.85, decision_chain: 0.78 },
-  },
-  {
-    company: 'Bloemen Markt BV',
-    contact: 'inkoop@bloemenmarkt.example',
-    country: 'NL',
-    signals: { product_fit: 0.86, growth_signal: 0.7, decision_chain: 0.62 },
-  },
-  {
-    company: 'Malmö Butiks AB',
-    contact: 'inkop@malmo-butiks.example',
-    country: 'SE',
-    signals: { product_fit: 0.7, growth_signal: 0.66, decision_chain: 0.52 },
-  },
-  {
-    company: 'Bałtyk Sklep Sp. z o.o.',
-    contact: 'zakupy@baltysklep.example',
-    country: 'PL',
-    signals: { product_fit: 0.58, growth_signal: 0.55, decision_chain: 0.4 },
   },
 ]
 
