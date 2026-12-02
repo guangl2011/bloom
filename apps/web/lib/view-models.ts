@@ -73,7 +73,8 @@ export interface TransactionView {
 export interface CreditsView {
   workspaceId: string
   balanceCredits: number
-  periodLabel: string
+  /** ISO date of the billing period start — the view formats it per locale. */
+  periodStart: string
   breakdown: UsageBreakdownRow[]
   transactions: TransactionView[]
 }

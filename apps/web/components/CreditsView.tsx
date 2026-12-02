@@ -2,12 +2,13 @@
 
 import type { CreditsView as CreditsViewModel } from '../lib/view-models'
 import { formatCredits, formatTimestamp } from '../lib/view-models'
+import { formatPeriodLabel } from '../lib/i18n/formatters'
 import { useLocale } from '../lib/i18n/LocaleProvider'
 import { Badge, EmptyState, SectionCard } from './ui'
 
 /** Credit balance + usage breakdown — internal cost accounting, never customer-facing. */
 export function CreditsView({ credits }: { credits: CreditsViewModel }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   if (credits.breakdown.length === 0) {
     return <EmptyState>{t('credits.empty')}</EmptyState>
   }
@@ -20,7 +21,7 @@ export function CreditsView({ credits }: { credits: CreditsViewModel }) {
         </div>
         <div className="tile">
           <div className="label">{t('credits.period')}</div>
-          <div className="value">{credits.periodLabel}</div>
+          <div className="value">{formatPeriodLabel(new Date(credits.periodStart), locale)}</div>
         </div>
         <div className="tile">
           <div className="label">{t('credits.workspace')}</div>

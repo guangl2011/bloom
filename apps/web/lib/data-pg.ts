@@ -27,8 +27,6 @@ import type {
   WorkflowRunStatus,
   WorkflowTrigger,
 } from './view-models'
-import { formatPeriodLabel } from './i18n/formatters'
-import { getLocaleServer } from './i18n'
 import { AlreadyDecidedError, UnknownApprovalError, type DecisionRecord } from './decision-store'
 import type { DecisionInput } from './decision-input'
 
@@ -212,7 +210,7 @@ export async function liveCredits(): Promise<{ credits: CreditsView; source: Dat
       credits: {
         workspaceId: '',
         balanceCredits: 0,
-        periodLabel: formatPeriodLabel(new Date(), await getLocaleServer()),
+        periodStart: new Date().toISOString(),
         breakdown: [],
         transactions: [],
       },
@@ -242,7 +240,7 @@ export async function liveCredits(): Promise<{ credits: CreditsView; source: Dat
   const credits: CreditsView = {
     workspaceId,
     balanceCredits: balanceRow === undefined ? 0 : Number(balanceRow.balance_credits),
-    periodLabel: formatPeriodLabel(new Date(), await getLocaleServer()),
+    periodStart: new Date().toISOString(),
     breakdown: breakdownResult.rows.map((raw) => {
       const row = raw as { tool: string; model: string; calls: number; units: number; cost: number }
       return { tool: row.tool, model: row.model, calls: row.calls, units: row.units, costCredits: row.cost }
