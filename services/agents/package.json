@@ -11,6 +11,7 @@
     "./workflow-runner": "./src/runtime/workflow-runner.ts",
     "./skills": "./src/skills/loader.ts",
     "./tools": "./src/tools/mocks.ts",
+    "./scoring": "./src/scoring/internal-v1.ts",
     "./testing": "./src/testing/harness.ts"
   },
   "scripts": {
