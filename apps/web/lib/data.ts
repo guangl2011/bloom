@@ -111,3 +111,12 @@ export async function creditsForPage(): Promise<{ credits: DashboardData['credit
 export function loadLeadQuality(): { leads: DashboardData['leads']; source: DataSource } {
   return { leads: SAMPLE_LEADS, source: 'sample' }
 }
+
+/**
+ * Page-level lead-pool reader. The lead-pool service has no live reader yet —
+ * this stays on the fixture path until that lands; the seam exists so the
+ * page does not have to change when it does.
+ */
+export async function leadsForPage(): Promise<{ leads: DashboardData['leads']; source: DataSource }> {
+  return loadLeadQuality()
+}
