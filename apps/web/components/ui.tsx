@@ -1,5 +1,8 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import type { WorkflowRunStatus } from '../lib/view-models'
+import { useLocale } from '../lib/i18n/LocaleProvider'
 
 export type BadgeTone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral'
 
@@ -14,6 +17,10 @@ const RUN_STATUS_TONE: Record<WorkflowRunStatus, BadgeTone> = {
   retrying: 'warn',
 }
 
+/**
+ * Run status badge. Backend status enums (success/failed/…) are data — they
+ * render verbatim (spec D3: backend dynamic strings stay English).
+ */
 export function RunStatusBadge({ status }: { status: WorkflowRunStatus }) {
   return <Badge tone={RUN_STATUS_TONE[status]}>{status}</Badge>
 }
@@ -35,11 +42,10 @@ export function EmptyState({ children }: { children: ReactNode }) {
 }
 
 export function SourceNote({ source }: { source: 'sample' | 'service' }) {
+  const { t } = useLocale()
   return (
     <p className="source-note">
-      {source === 'sample'
-        ? 'Sample data — approval/agent services not yet wired (D3b/D3f); fixture path, zero external sends.'
-        : 'Live data from the Bloom services.'}
+      {source === 'sample' ? t('ui.sourceNote.sample') : t('ui.sourceNote.live')}
     </p>
   )
 }

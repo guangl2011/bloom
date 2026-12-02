@@ -4,12 +4,16 @@ import { RunsView } from '../../components/RunsView'
 import { ApprovalQueue } from '../../components/ApprovalQueue'
 import { SectionCard, SourceNote } from '../../components/ui'
 import { AGENT_CATALOG, agentDisplayName } from '../../lib/agents'
+import { getLocaleServer, translatorForLocale } from '../../lib/i18n'
 
 // Live path: pipeline state must read the deployment database at request time,
 // not the fixture snapshot baked in at build time (live-stack validation).
 export const dynamic = 'force-dynamic'
 
 export default async function PipelinePage() {
+  const locale = await getLocaleServer()
+  const t = translatorForLocale(locale)
+
   const [{ runs, source: runsSource }, { items, source: queueSource }] = await Promise.all([
     workflowRunsForPage(),
     approvalQueueForPage(),
@@ -21,49 +25,46 @@ export default async function PipelinePage() {
   return (
     <main data-view="pipeline">
       <div className="page-header">
-        <h2>Pipeline</h2>
-        <p className="lede">runs, gate actions and agents needing attention — the weekly production loop</p>
+        <h2>{t('pipeline.title')}</h2>
+        <p className="lede">{t('pipeline.lede')}</p>
       </div>
 
       <div className="tiles">
         <div className="tile">
-          <div className="label">Pending gate actions</div>
+          <div className="label">{t('pipeline.tile.pendingGates')}</div>
           <div className="value">{pending.length}</div>
         </div>
         <div className="tile">
-          <div className="label">Runs needing attention</div>
+          <div className="label">{t('pipeline.tile.runsAttention')}</div>
           <div className="value">{attention.length}</div>
         </div>
         <div className="tile">
-          <div className="label">Agents with pending gates</div>
+          <div className="label">{t('pipeline.tile.agentsWithGates')}</div>
           <div className="value">
-            {[...new Set(pending.map((item) => agentDisplayName(item.requestedBy)))].join(', ') || '—'}
+            {[...new Set(pending.map((item) => agentDisplayName(item.requestedBy, locale)))].join(', ') || '—'}
           </div>
         </div>
       </div>
 
-      <SectionCard
-        title="Workflow runs"
-        subtitle="status · history · retries — every run traceable through audit events"
-      >
+      <SectionCard title={t('runs.title')} subtitle={t('pipeline.runs.subtitle')}>
         <RunsView runs={runs} />
       </SectionCard>
       <SourceNote source={runsSource} />
 
       <SectionCard
-        title={`Approval queue (${pending.length} pending)`}
-        subtitle="P0 gates — every decision lands in the audit trail; per-agent gates also live on each agent page"
+        title={t('pipeline.queue.title', { count: pending.length })}
+        subtitle={t('pipeline.queue.subtitle')}
       >
         <ApprovalQueue initialItems={items} />
       </SectionCard>
       <SourceNote source={queueSource} />
 
-      <SectionCard title="Agents" subtitle="one page per agent in the Revenue Workforce">
+      <SectionCard title={t('pipeline.agents.title')} subtitle={t('pipeline.agents.subtitle')}>
         <ul>
           {AGENT_CATALOG.map((agent) => (
             <li key={agent.id}>
               <Link href={agent.href}>
-                {agent.number} · {agent.name}
+                {agent.number} · {t(agent.nameKey)}
               </Link>
             </li>
           ))}

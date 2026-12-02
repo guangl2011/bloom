@@ -40,31 +40,36 @@ describe('agent catalog (v3.2 UI-layer display names — spec §4)', () => {
 
 describe('sidebar navigation constants (spec §4.1 table)', () => {
   it('Dashboard group is Overview · Pipeline · Agents', () => {
-    expect(DASHBOARD_NAV.map((item) => item.label)).toEqual(['Overview', 'Pipeline', 'Agents'])
+    expect(DASHBOARD_NAV.map((item) => item.labelKey)).toEqual(['nav.overview', 'nav.pipeline', 'nav.agents'])
   })
 
   it('Revenue Workforce group lists the six agents in roster order', () => {
-    expect(WORKFORCE_NAV.map((item) => item.label)).toEqual([
-      'Intent Signal',
-      'ICP Discovery',
-      'Lead',
-      'Outreach',
-      'Ad',
-      'Conversion',
+    expect(WORKFORCE_NAV.map((item) => item.labelKey)).toEqual([
+      'agents.revenue-intelligence.name',
+      'agents.icp.name',
+      'agents.lead.name',
+      'agents.outreach.name',
+      'agents.ad.name',
+      'agents.conversion.name',
     ])
     expect(WORKFORCE_NAV.map((item) => item.href)).toEqual(AGENT_CATALOG.map((agent) => agent.href))
   })
 
   it('Settings group is ICP Config · Integrations · Credits & Billing', () => {
-    expect(SETTINGS_NAV.map((item) => item.label)).toEqual([
-      'ICP Config',
-      'Integrations',
-      'Credits & Billing',
+    expect(SETTINGS_NAV.map((item) => item.labelKey)).toEqual([
+      'nav.settings.icpConfig',
+      'nav.settings.integrations',
+      'nav.settings.credits',
     ])
   })
 
-  it('user menu is Profile · Language · Sign out', () => {
-    expect(USER_MENU.map((item) => item.label)).toEqual(['Profile', 'Language · EN / 中文', 'Sign out'])
+  it('user menu is Profile · Language (wired toggle) · Sign out', () => {
+    // Spec art_FqHbxDaa: the Language entry is a real toggle, not a label.
+    expect(USER_MENU).toEqual([
+      { kind: 'display', labelKey: 'userMenu.profile' },
+      { kind: 'language' },
+      { kind: 'display', labelKey: 'userMenu.signOut' },
+    ])
   })
 })
 

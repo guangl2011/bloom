@@ -156,7 +156,7 @@ const SAMPLE_TRANSACTIONS: TransactionView[] = [
 export const SAMPLE_CREDITS: CreditsView = {
   workspaceId: REFERENCE_WORKSPACE_ID,
   balanceCredits: 318.26,
-  periodLabel: 'November 2026',
+  periodStart: '2026-11-01T00:00:00Z',
   breakdown: usageBreakdown(SAMPLE_USAGE_RECORDS),
   transactions: SAMPLE_TRANSACTIONS,
 }

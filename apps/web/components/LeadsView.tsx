@@ -1,5 +1,8 @@
+'use client'
+
 import type { LeadQualityView as LeadQualityViewModel } from '../lib/view-models'
 import { formatTimestamp } from '../lib/view-models'
+import { useLocale } from '../lib/i18n/LocaleProvider'
 import { Badge, EmptyState, SectionCard } from './ui'
 
 function poolFillPercent(view: LeadQualityViewModel): number {
@@ -9,13 +12,9 @@ function poolFillPercent(view: LeadQualityViewModel): number {
 
 /** Lead quality snapshot — internal_v1 scores with scan-engine attribution. */
 export function LeadsView({ leads }: { leads: LeadQualityViewModel }) {
+  const { t } = useLocale()
   if (leads.poolSize === 0) {
-    return (
-      <EmptyState>
-        The lead pool is empty. Leads appear here as the Lead agent discovers and scores companies toward the monthly
-        quota.
-      </EmptyState>
-    )
+    return <EmptyState>{t('leads.empty')}</EmptyState>
   }
   const accuracy = leads.aTierAccuracy
   const accuracyMissing = accuracy === null
@@ -24,7 +23,7 @@ export function LeadsView({ leads }: { leads: LeadQualityViewModel }) {
     <>
       <div className="tiles">
         <div className="tile">
-          <div className="label">Lead pool / quota</div>
+          <div className="label">{t('leads.poolQuota')}</div>
           <div className="value">
             {leads.poolSize} / {leads.monthlyQuota}
           </div>
@@ -33,29 +32,32 @@ export function LeadsView({ leads }: { leads: LeadQualityViewModel }) {
           </div>
         </div>
         <div className="tile">
-          <div className="label">A-tier accuracy (target ≥ {Math.round(leads.aTierAccuracyTarget * 100)}%)</div>
+          <div className="label">{t('leads.accuracy', { target: Math.round(leads.aTierAccuracyTarget * 100) })}</div>
           <div className="value">
-            {accuracyMissing ? 'no data' : `${Math.round(accuracy * 100)}%`}{' '}
+            {accuracyMissing ? t('leads.noData') : `${Math.round(accuracy * 100)}%`}{' '}
             {accuracyMissing ? (
-              <Badge tone="warn">unverified</Badge>
+              <Badge tone="warn">{t('leads.badge.unverified')}</Badge>
             ) : accuracyOk ? (
-              <Badge tone="ok">meets target</Badge>
+              <Badge tone="ok">{t('leads.badge.meetsTarget')}</Badge>
             ) : (
-              <Badge tone="danger">below target</Badge>
+              <Badge tone="danger">{t('leads.badge.belowTarget')}</Badge>
             )}
           </div>
         </div>
         <div className="tile">
-          <div className="label">Scoring model</div>
+          <div className="label">{t('leads.scoringModel')}</div>
           <div className="value">{leads.scoringModel}</div>
         </div>
       </div>
-      <SectionCard title="A / B / C tier distribution" subtitle={`scored ${formatTimestamp(leads.scoredAt)} UTC`}>
+      <SectionCard
+        title={t('leads.tiers.title')}
+        subtitle={t('leads.tiers.subtitle', { scoredAt: formatTimestamp(leads.scoredAt) })}
+      >
         <table className="data">
           <thead>
             <tr>
-              <th>Tier</th>
-              <th>Leads</th>
+              <th>{t('leads.col.tier')}</th>
+              <th>{t('leads.col.leads')}</th>
             </tr>
           </thead>
           <tbody>
@@ -70,13 +72,13 @@ export function LeadsView({ leads }: { leads: LeadQualityViewModel }) {
           </tbody>
         </table>
       </SectionCard>
-      <SectionCard title="Engine attribution" subtitle="obvious primary · deepline fallback — fallback stays exercised">
+      <SectionCard title={t('leads.engines.title')} subtitle={t('leads.engines.subtitle')}>
         <table className="data">
           <thead>
             <tr>
-              <th>Engine</th>
-              <th>Signals</th>
-              <th>Leads</th>
+              <th>{t('leads.col.engine')}</th>
+              <th>{t('leads.col.signals')}</th>
+              <th>{t('leads.col.leads')}</th>
             </tr>
           </thead>
           <tbody>

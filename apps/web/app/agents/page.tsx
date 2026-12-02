@@ -1,18 +1,22 @@
 import Link from 'next/link'
 import { AGENT_CATALOG } from '../../lib/agents'
 import { workflowRunsForPage, approvalQueueForPage } from '../../lib/data'
+import { getLocaleServer, translatorForLocale } from '../../lib/i18n'
 
 // Live path: roster counts read the deployment database at request time.
 export const dynamic = 'force-dynamic'
 
 export default async function AgentsPage() {
+  const locale = await getLocaleServer()
+  const t = translatorForLocale(locale)
+
   const [{ runs }, { items }] = await Promise.all([workflowRunsForPage(), approvalQueueForPage()])
 
   return (
     <main data-view="agents">
       <div className="page-header">
-        <h2>Agents</h2>
-        <p className="lede">the six-agent Revenue Workforce — package-driven activation, v3.2 display names</p>
+        <h2>{t('agentsPage.title')}</h2>
+        <p className="lede">{t('agentsPage.lede')}</p>
       </div>
 
       <div className="tiles">
@@ -23,16 +27,22 @@ export default async function AgentsPage() {
           ).length
           return (
             <div className="tile" key={agent.id}>
-              <div className="label">
-                Agent {agent.number} · {agent.name}
-              </div>
+              <div className="label">{t('agentsPage.tile.agent', { number: agent.number, name: t(agent.nameKey) })}</div>
               <div className="value">
-                <Link href={agent.href}>open page →</Link>
+                <Link href={agent.href}>{t('agentsPage.openPage')}</Link>
               </div>
-              <p className="lede">{agent.mission}</p>
+              <p className="lede">{t(agent.missionKey)}</p>
               <p className="source-note">
-                {agentRuns.length} run{agentRuns.length === 1 ? '' : 's'} ·{' '}
-                {agent.hasApprovalGate ? `${pendingGates} pending gate action${pendingGates === 1 ? '' : 's'}` : 'no approval gate'}
+                {t(agentRuns.length === 1 ? 'agentsPage.runCount.one' : 'agentsPage.runCount.other', {
+                  count: agentRuns.length,
+                })}{' '}
+                ·{' '}
+                {agent.hasApprovalGate
+                  ? t(
+                      pendingGates === 1 ? 'agentsPage.gateCount.one' : 'agentsPage.gateCount.other',
+                      { count: pendingGates },
+                    )
+                  : t('agentsPage.noGate')}
               </p>
             </div>
           )

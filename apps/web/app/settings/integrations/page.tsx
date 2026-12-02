@@ -1,51 +1,50 @@
 import { SectionCard } from '../../../components/ui'
+import { getLocaleServer, translatorForLocale } from '../../../lib/i18n'
 
-export default function IntegrationsPage() {
+export default async function IntegrationsPage() {
+  const t = translatorForLocale(await getLocaleServer())
   return (
     <main data-view="settings-integrations">
       <div className="page-header">
-        <h2>Integrations</h2>
-        <p className="lede">Nango OAuth — CRM, email and ad accounts connect through the customer&apos;s own logins</p>
+        <h2>{t('integrations.title')}</h2>
+        <p className="lede">{t('integrations.lede')}</p>
       </div>
       <SectionCard
-        title="Connected accounts"
-        subtitle="Nango OAuth · connecting to customer production systems is itself a P0 approval gate"
+        title={t('integrations.accounts.title')}
+        subtitle={t('integrations.accounts.subtitle')}
       >
         <table className="data">
           <thead>
             <tr>
-              <th>Integration</th>
-              <th>Used by</th>
-              <th>Access</th>
+              <th>{t('integrations.col.integration')}</th>
+              <th>{t('integrations.col.usedBy')}</th>
+              <th>{t('integrations.col.access')}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>CRM (HubSpot)</td>
-              <td>Intent Signal (read-only) · Conversion (approval-queued writes)</td>
-              <td>read · gated write</td>
+              <td>{t('integrations.row.crm')}</td>
+              <td>{t('integrations.row.crmUsage')}</td>
+              <td>{t('integrations.row.crmAccess')}</td>
             </tr>
             <tr>
-              <td>Email</td>
-              <td>Outreach</td>
-              <td>approval-gated send</td>
+              <td>{t('integrations.row.email')}</td>
+              <td>{t('integrations.row.emailUsage')}</td>
+              <td>{t('integrations.row.emailAccess')}</td>
             </tr>
             <tr>
-              <td>Google Ads</td>
-              <td>Ad</td>
-              <td>read-only in v1.0</td>
+              <td>{t('integrations.row.googleAds')}</td>
+              <td>{t('integrations.row.adsUsage')}</td>
+              <td>{t('integrations.row.adsAccess')}</td>
             </tr>
             <tr>
-              <td>LinkedIn Ads</td>
-              <td>Ad</td>
-              <td>read-only in v1.0</td>
+              <td>{t('integrations.row.linkedinAds')}</td>
+              <td>{t('integrations.row.adsUsage')}</td>
+              <td>{t('integrations.row.adsAccess')}</td>
             </tr>
           </tbody>
         </table>
-        <p className="lede">
-          OAuth connection flows are wired with the v3.2 code-alignment follow-up; this page maps where
-          each integration is used and what access it has.
-        </p>
+        <p className="lede">{t('integrations.footer')}</p>
       </SectionCard>
     </main>
   )

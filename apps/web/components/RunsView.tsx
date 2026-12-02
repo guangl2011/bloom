@@ -1,31 +1,30 @@
+'use client'
+
 import type { WorkflowRunView } from '../lib/view-models'
 import { formatDuration, formatTimestamp } from '../lib/view-models'
+import { useLocale } from '../lib/i18n/LocaleProvider'
 import { EmptyState, RunStatusBadge, SectionCard } from './ui'
 
 /** Workflow runs history — every run traceable through its audit events. */
 export function RunsView({ runs }: { runs: WorkflowRunView[] }) {
+  const { t } = useLocale()
   if (runs.length === 0) {
-    return (
-      <EmptyState>
-        No workflow runs recorded yet. Runs appear here once the agent service (D3b) starts executing scheduled
-        workflows on Obvious tasks.
-      </EmptyState>
-    )
+    return <EmptyState>{t('runs.empty')}</EmptyState>
   }
   return (
-    <SectionCard title="Workflow runs" subtitle="status · history · retries · audit trace">
+    <SectionCard title={t('runs.title')} subtitle={t('runs.subtitle')}>
       <table className="data">
         <thead>
           <tr>
-            <th>Run</th>
-            <th>Workflow</th>
-            <th>Agent</th>
-            <th>Trigger</th>
-            <th>Status</th>
-            <th>Started (UTC)</th>
-            <th>Duration</th>
-            <th>Retries</th>
-            <th>Audit events</th>
+            <th>{t('runs.col.run')}</th>
+            <th>{t('runs.col.workflow')}</th>
+            <th>{t('runs.col.agent')}</th>
+            <th>{t('runs.col.trigger')}</th>
+            <th>{t('runs.col.status')}</th>
+            <th>{t('runs.col.started')}</th>
+            <th>{t('runs.col.duration')}</th>
+            <th>{t('runs.col.retries')}</th>
+            <th>{t('runs.col.audit')}</th>
           </tr>
         </thead>
         <tbody>

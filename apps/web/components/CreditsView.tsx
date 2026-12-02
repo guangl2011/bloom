@@ -1,42 +1,42 @@
+'use client'
+
 import type { CreditsView as CreditsViewModel } from '../lib/view-models'
 import { formatCredits, formatTimestamp } from '../lib/view-models'
+import { formatPeriodLabel } from '../lib/i18n/formatters'
+import { useLocale } from '../lib/i18n/LocaleProvider'
 import { Badge, EmptyState, SectionCard } from './ui'
 
 /** Credit balance + usage breakdown — internal cost accounting, never customer-facing. */
 export function CreditsView({ credits }: { credits: CreditsViewModel }) {
+  const { t, locale } = useLocale()
   if (credits.breakdown.length === 0) {
-    return (
-      <EmptyState>
-        No usage recorded yet. Credits appear here once the credits service is wired and agents start pricing tool and
-        model calls.
-      </EmptyState>
-    )
+    return <EmptyState>{t('credits.empty')}</EmptyState>
   }
   return (
     <>
       <div className="tiles">
         <div className="tile">
-          <div className="label">Balance</div>
-          <div className="value">{formatCredits(credits.balanceCredits)} credits</div>
+          <div className="label">{t('credits.balance')}</div>
+          <div className="value">{t('credits.balanceValue', { value: formatCredits(credits.balanceCredits) })}</div>
         </div>
         <div className="tile">
-          <div className="label">Period</div>
-          <div className="value">{credits.periodLabel}</div>
+          <div className="label">{t('credits.period')}</div>
+          <div className="value">{formatPeriodLabel(new Date(credits.periodStart), locale)}</div>
         </div>
         <div className="tile">
-          <div className="label">Workspace</div>
+          <div className="label">{t('credits.workspace')}</div>
           <div className="value">{credits.workspaceId}</div>
         </div>
       </div>
-      <SectionCard title="Usage breakdown" subtitle="priced tool/model calls, cost descending">
+      <SectionCard title={t('credits.usage.title')} subtitle={t('credits.usage.subtitle')}>
         <table className="data">
           <thead>
             <tr>
-              <th>Tool</th>
-              <th>Model</th>
-              <th>Calls</th>
-              <th>Units</th>
-              <th>Cost (credits)</th>
+              <th>{t('credits.col.tool')}</th>
+              <th>{t('credits.col.model')}</th>
+              <th>{t('credits.col.calls')}</th>
+              <th>{t('credits.col.units')}</th>
+              <th>{t('credits.col.cost')}</th>
             </tr>
           </thead>
           <tbody>
@@ -52,14 +52,14 @@ export function CreditsView({ credits }: { credits: CreditsViewModel }) {
           </tbody>
         </table>
       </SectionCard>
-      <SectionCard title="Recent transactions" subtitle="balances move only through transactions — never edited in place">
+      <SectionCard title={t('credits.transactions.title')} subtitle={t('credits.transactions.subtitle')}>
         <table className="data">
           <thead>
             <tr>
-              <th>When (UTC)</th>
-              <th>Kind</th>
-              <th>Delta</th>
-              <th>Note</th>
+              <th>{t('credits.col.when')}</th>
+              <th>{t('credits.col.kind')}</th>
+              <th>{t('credits.col.delta')}</th>
+              <th>{t('credits.col.note')}</th>
             </tr>
           </thead>
           <tbody>

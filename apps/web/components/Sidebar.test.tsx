@@ -3,24 +3,36 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 
-const { usePathnameMock } = vi.hoisted(() => ({ usePathnameMock: vi.fn<() => string | null>() }))
+const { usePathnameMock, useRouterMock } = vi.hoisted(() => ({
+  usePathnameMock: vi.fn<() => string | null>(),
+  useRouterMock: vi.fn<() => { refresh: () => void }>(),
+}))
 
 vi.mock('next/navigation', () => ({
   usePathname: usePathnameMock,
+  useRouter: useRouterMock,
 }))
 
 import { Sidebar } from './Sidebar'
+import { LocaleProvider } from '../lib/i18n/LocaleProvider'
 
 afterEach(cleanup)
 
 function renderSidebar(pathname: string | null): ReactElement {
   usePathnameMock.mockReturnValue(pathname)
-  return <Sidebar />
+  // Mount the real provider: outside it, useLocale's default context makes
+  // setLocale a no-op, so the toggle test would silently test nothing.
+  return (
+    <LocaleProvider locale="en">
+      <Sidebar />
+    </LocaleProvider>
+  )
 }
 
 describe('Sidebar (v3.2 IA — spec §4.1)', () => {
   beforeEach(() => {
     usePathnameMock.mockReset()
+    useRouterMock.mockReturnValue({ refresh: () => {} })
   })
 
   it('renders the Dashboard group with Overview · Pipeline · Agents, expanded by default', () => {
@@ -79,7 +91,39 @@ describe('Sidebar (v3.2 IA — spec §4.1)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Richard/ }))
     const userItems = [...user.querySelectorAll('.nav-item')].map((el) => el.textContent)
-    expect(userItems).toEqual(['Profile', 'Language · EN / 中文', 'Sign out'])
+    // The Language entry is the wired EN / 中文 toggle now (spec art_FqHbxDaa) —
+    // the old inert 'Language · EN / 中文' label is gone.
+    expect(userItems).toEqual(['Profile', 'EN · 中文', 'Sign out'])
+  })
+
+  it('wires the Language toggle: clicking 中文 writes the locale cookie and refreshes', () => {
+    const refresh = vi.fn()
+    useRouterMock.mockReturnValue({ refresh })
+    // jsdom's cookie jar drops SameSite cookies (it treats the test document
+    // as cross-site), so capture the writes at the document.cookie setter.
+    const cookieWrites: string[] = []
+    const originalCookie = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: () => cookieWrites.join('; '),
+      set: (value: string) => cookieWrites.push(value),
+    })
+    try {
+      render(renderSidebar('/'))
+      fireEvent.click(screen.getByRole('button', { name: /Richard/ }))
+
+      const zhButton = screen.getByRole('button', { name: '中文' })
+      expect(zhButton.getAttribute('aria-pressed')).toBe('false')
+      fireEvent.click(zhButton)
+      expect(cookieWrites).toContainEqual(expect.stringContaining('bloom_locale=zh-CN'))
+      expect(cookieWrites).toContainEqual(expect.stringContaining('max-age='))
+      expect(refresh).toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+      expect(cookieWrites).toContainEqual(expect.stringContaining('bloom_locale=en'))
+    } finally {
+      if (originalCookie) Object.defineProperty(document, 'cookie', originalCookie)
+    }
   })
 
   it('marks the active nav item for the current route', () => {
