@@ -1,10 +1,14 @@
 import Link from 'next/link'
 import { loadCredits, loadApprovalQueue, loadLeadQuality, loadWorkflowRuns } from '../lib/data'
+import { AGENT_CATALOG, agentDisplayName } from '../lib/agents'
 import { formatCredits } from '../lib/view-models'
 
 /**
- * Overview — the four ops surfaces at a glance. Data comes through the
- * dashboard seam (fixture path until D3b/D3f wire their services).
+ * Overview — the ops surfaces at a glance, mapped into the v3.2 IA: tiles link
+ * into the sidebar destinations (Pipeline, agent pages, Settings → Credits &
+ * Billing) and the agent roster renders the v3.2 display names from the
+ * UI-layer catalog. Data comes through the dashboard seam (fixture path until
+ * D3b/D3f wire their services).
  */
 export default function OverviewPage() {
   const { runs } = loadWorkflowRuns()
@@ -18,60 +22,60 @@ export default function OverviewPage() {
   return (
     <main data-view="overview">
       <div className="page-header">
-        <h2>Ops overview</h2>
-        <p className="lede">Reference deployment · Lead Generation Pro</p>
+        <h2>Overview</h2>
+        <p className="lede">Reference deployment · Lead Generation Pro · v1.0 single-tenant, internal use</p>
       </div>
       <div className="tiles">
         <div className="tile">
           <div className="label">Pending approvals</div>
           <div className="value">
-            {pendingApprovals} · <Link href="/approvals">queue</Link>
+            {pendingApprovals} · <Link href="/pipeline">pipeline</Link>
           </div>
         </div>
         <div className="tile">
           <div className="label">Credit balance</div>
-          <div className="value">{formatCredits(credits.balanceCredits)}</div>
+          <div className="value">
+            {formatCredits(credits.balanceCredits)} ·{' '}
+            <Link href="/settings/credits">credits &amp; billing</Link>
+          </div>
         </div>
         <div className="tile">
           <div className="label">Lead pool / quota</div>
           <div className="value">
-            {leads.poolSize} / {leads.monthlyQuota} · <Link href="/leads">quality</Link>
+            {leads.poolSize} / {leads.monthlyQuota} · <Link href="/lead">Lead agent</Link>
           </div>
         </div>
         <div className="tile">
           <div className="label">Runs needing attention</div>
           <div className="value">
-            {failedRuns} · <Link href="/runs">history</Link>
+            {failedRuns} · <Link href="/pipeline">pipeline</Link>
           </div>
         </div>
       </div>
       <section className="card">
         <header>
           <h3>Agent roster</h3>
-          <span className="subtitle">package-driven activation — agents exist only if the service package bought them</span>
+          <span className="subtitle">
+            package-driven activation — agents exist only if the service package bought them ·{' '}
+            <Link href="/agents">roster detail</Link>
+          </span>
         </header>
         <ul>
-          <li>
-            <strong>Revenue Intelligence</strong> — market map, competitor scan, purchase signals
-          </li>
-          <li>
-            <strong>ICP</strong> — per-customer lead-scoring model tuning
-          </li>
-          <li>
-            <strong>Lead</strong> — lead discovery to the monthly quota
-          </li>
-          <li>
-            <strong>Outreach</strong> — approval-gated email sequences
-          </li>
-          <li>
-            <strong>Ad</strong> — read-only Google Ads / LinkedIn Ads recommendations
-          </li>
-          <li>
-            <strong>Conversion</strong> — opportunity tracking via approval-queued CRM writes
-          </li>
+          {AGENT_CATALOG.map((agent) => (
+            <li key={agent.id}>
+              <strong>
+                <Link href={agent.href}>{agent.name}</Link>
+              </strong>{' '}
+              — {agent.mission.split(';')[0]}
+              {runs.some((run) => run.agentId === agent.id)
+                ? null
+                : ' (no runs recorded yet)'}
+            </li>
+          ))}
         </ul>
-        <p>
-          Health endpoint: <code>/health</code>
+        <p className="lede">
+          Display names follow spec v3.2 — e.g. Agent 01 renders as {agentDisplayName('revenue-intelligence')}
+          {' '}and Agent 02 as {agentDisplayName('icp')}. Health endpoint: <code>/health</code>
         </p>
       </section>
     </main>

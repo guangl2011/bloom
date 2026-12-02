@@ -1,39 +1,24 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import { Sidebar } from '../components/Sidebar'
 import './dashboard.css'
 
 export const metadata: Metadata = {
-  title: 'Bloom — Ops Dashboard',
-  description: 'Bloom v1.0 operations dashboard: workflow runs, approval queue, credits, lead quality',
+  title: 'Bloom — Revenue Workforce Dashboard',
+  description: 'Bloom v1.0 operations dashboard: intent signals, agents, pipeline runs, approvals, credits, leads',
 }
 
-const NAV_LINKS: Array<{ href: string; label: string }> = [
-  { href: '/', label: 'Overview' },
-  { href: '/runs', label: 'Runs' },
-  { href: '/approvals', label: 'Approvals' },
-  { href: '/credits', label: 'Credits' },
-  { href: '/leads', label: 'Lead quality' },
-]
-
+/**
+ * v3.2 shell (spec §4.1, locked decision 14): navigation is the fixed left
+ * sidebar only — there is no top navigation bar. The sidebar owns the
+ * Dashboard / Revenue Workforce / Settings + user-menu groups.
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <div className="shell">
-          <header className="masthead">
-            <h1>Bloom Ops</h1>
-            <span className="workspace">v1.0 single-tenant · internal use</span>
-          </header>
-          <nav className="nav" aria-label="Dashboard sections">
-            {NAV_LINKS.map((link) => (
-              <Link key={link.href} href={link.href}>
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-          {children}
-        </div>
+        <Sidebar />
+        <div className="main">{children}</div>
       </body>
     </html>
   )
