@@ -3,19 +3,21 @@
  *
  * Backend agent ids stay unchanged (packages/interfaces AGENT_IDS) — the v3.2
  * display names (Intent Signal, ICP Discovery) are a presentation concern and
- * live only here. No backend agent, scan-engine, or workflow-config code is
- * touched (v3.2 code alignment is a separate follow-up).
+ * live only here, now keyed through the i18n dictionary so both languages get
+ * them (spec art_FqHbxDaa). No backend agent, scan-engine, or workflow-config
+ * code is touched (v3.2 code alignment is a separate follow-up).
  */
 import type { AgentId } from '@bloom/interfaces'
+import { dictionaryForLocale, type Locale, type TranslationKey, type Translator } from './i18n'
 
 export interface AgentCatalogEntry {
   id: AgentId
-  /** v3.2 display name (spec §4). */
-  name: string
+  /** Dictionary key for the v3.2 display name (spec §4). */
+  nameKey: TranslationKey
   /** Roster number (spec §4). */
   number: string
-  /** One-line mission from the spec §4 roster. */
-  mission: string
+  /** Dictionary key for the one-line mission from the spec §4 roster. */
+  missionKey: TranslationKey
   /** Sidebar route for the agent page. */
   href: string
   /**
@@ -28,55 +30,49 @@ export interface AgentCatalogEntry {
 export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   {
     id: 'revenue-intelligence',
-    name: 'Intent Signal',
+    nameKey: 'agents.revenue-intelligence.name',
     number: '01',
-    mission:
-      'Monitors live purchase signals from the Buyer Intent Library; scores each signal (≥ 65) and routes it — existing CRM account → Outreach, new company → ICP Discovery. No sends, no CRM writes.',
+    missionKey: 'agents.revenue-intelligence.mission',
     href: '/intent-signal',
     hasApprovalGate: true,
   },
   {
     id: 'icp',
-    name: 'ICP Discovery',
+    nameKey: 'agents.icp.name',
     number: '02',
-    mission:
-      'Tunes the internal scoring model from the intake ICP sheet; discovers and scores new companies routed from Intent Signal. No outreach or ad execution.',
+    missionKey: 'agents.icp.mission',
     href: '/icp-discovery',
     hasApprovalGate: false,
   },
   {
     id: 'lead',
-    name: 'Lead',
+    nameKey: 'agents.lead.name',
     number: '03',
-    mission:
-      'Discovers and scores companies and contacts to the monthly quota; enriches and maintains the lead pool. No auto-contact, no direct CRM updates.',
+    missionKey: 'agents.lead.mission',
     href: '/lead',
     hasApprovalGate: true,
   },
   {
     id: 'outreach',
-    name: 'Outreach',
+    nameKey: 'agents.outreach.name',
     number: '04',
-    mission:
-      'Drafts email sequences and queues them for approval; executes approved sends. Nothing sends without a human approval decision.',
+    missionKey: 'agents.outreach.mission',
     href: '/outreach',
     hasApprovalGate: true,
   },
   {
     id: 'ad',
-    name: 'Ad',
+    nameKey: 'agents.ad.name',
     number: '05',
-    mission:
-      'Read-only Google Ads / LinkedIn Ads status and campaign recommendations. Never spends or modifies campaigns in v1.0.',
+    missionKey: 'agents.ad.mission',
     href: '/ad',
     hasApprovalGate: true,
   },
   {
     id: 'conversion',
-    name: 'Conversion',
+    nameKey: 'agents.conversion.name',
     number: '06',
-    mission:
-      'Tracks opportunities via approval-queued CRM writes and attributes closed revenue to the originating signal. No CRM record changes without sign-off.',
+    missionKey: 'agents.conversion.mission',
     href: '/conversion',
     hasApprovalGate: true,
   },
@@ -84,9 +80,18 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
 
 const CATALOG_BY_ID = new Map(AGENT_CATALOG.map((entry) => [entry.id, entry]))
 
-/** v3.2 display name for a backend agent id — falls back to the raw id for unknown agents. */
-export function agentDisplayName(agentId: string): string {
-  return CATALOG_BY_ID.get(agentId as AgentId)?.name ?? agentId
+/** Localized v3.2 display name for a backend agent id — raw id fallback for unknown agents. */
+export function agentDisplayName(agentId: string, locale: Locale = 'en'): string {
+  const entry = CATALOG_BY_ID.get(agentId as AgentId)
+  if (!entry) return agentId
+  return dictionaryForLocale(locale)[entry.nameKey]
+}
+
+/** Same lookup with a caller-bound translator (client components). */
+export function agentDisplayNameWithT(t: Translator, agentId: string): string {
+  const entry = CATALOG_BY_ID.get(agentId as AgentId)
+  if (!entry) return agentId
+  return t(entry.nameKey)
 }
 
 export function agentByHref(href: string): AgentCatalogEntry | undefined {
@@ -109,28 +114,36 @@ export function approvalsForAgent<T extends { requestedBy: string }>(
   return items.filter((item) => item.requestedBy === agentId)
 }
 
-/** Sidebar section 1 — Dashboard group. */
-export const DASHBOARD_NAV: ReadonlyArray<{ href: string; label: string }> = [
-  { href: '/', label: 'Overview' },
-  { href: '/pipeline', label: 'Pipeline' },
-  { href: '/agents', label: 'Agents' },
+/** Sidebar section 1 — Dashboard group. Hrefs are routes; labels are dictionary keys. */
+export const DASHBOARD_NAV: ReadonlyArray<{ href: string; labelKey: TranslationKey }> = [
+  { href: '/', labelKey: 'nav.overview' },
+  { href: '/pipeline', labelKey: 'nav.pipeline' },
+  { href: '/agents', labelKey: 'nav.agents' },
 ]
 
 /** Sidebar section 2 — Revenue Workforce group (one page per agent, in roster order). */
-export const WORKFORCE_NAV: ReadonlyArray<{ href: string; label: string }> = AGENT_CATALOG.map(
-  ({ href, name }) => ({ href, label: name }),
+export const WORKFORCE_NAV: ReadonlyArray<{ href: string; labelKey: TranslationKey }> = AGENT_CATALOG.map(
+  ({ href, nameKey }) => ({ href, labelKey: nameKey }),
 )
 
 /** Sidebar bottom — Settings group. */
-export const SETTINGS_NAV: ReadonlyArray<{ href: string; label: string }> = [
-  { href: '/settings/icp-config', label: 'ICP Config' },
-  { href: '/settings/integrations', label: 'Integrations' },
-  { href: '/settings/credits', label: 'Credits & Billing' },
+export const SETTINGS_NAV: ReadonlyArray<{ href: string; labelKey: TranslationKey }> = [
+  { href: '/settings/icp-config', labelKey: 'nav.settings.icpConfig' },
+  { href: '/settings/integrations', labelKey: 'nav.settings.integrations' },
+  { href: '/settings/credits', labelKey: 'nav.settings.credits' },
 ]
 
-/** Sidebar bottom — user menu. Display-only entries render as inert items. */
-export const USER_MENU: ReadonlyArray<{ href?: string; label: string }> = [
-  { label: 'Profile' },
-  { label: 'Language · EN / 中文' },
-  { label: 'Sign out' },
+/**
+ * User-menu entry kinds: inert display entries vs the wired language toggle.
+ * The Language item is no longer decorative — it carries a `kind: 'language'`
+ * marker the Sidebar renders as a real EN / 中文 switch (spec art_FqHbxDaa).
+ */
+export type UserMenuItem =
+  | { kind: 'display'; labelKey: TranslationKey }
+  | { kind: 'language' }
+
+export const USER_MENU: readonly UserMenuItem[] = [
+  { kind: 'display', labelKey: 'userMenu.profile' },
+  { kind: 'language' },
+  { kind: 'display', labelKey: 'userMenu.signOut' },
 ]

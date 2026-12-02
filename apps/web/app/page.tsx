@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { loadCredits, loadApprovalQueue, loadLeadQuality, loadWorkflowRuns } from '../lib/data'
 import { AGENT_CATALOG, agentDisplayName } from '../lib/agents'
+import { getLocaleServer, translatorForLocale } from '../lib/i18n'
 import { formatCredits } from '../lib/view-models'
 
 /**
@@ -10,7 +11,10 @@ import { formatCredits } from '../lib/view-models'
  * UI-layer catalog. Data comes through the dashboard seam (fixture path until
  * D3b/D3f wire their services).
  */
-export default function OverviewPage() {
+export default async function OverviewPage() {
+  const locale = await getLocaleServer()
+  const t = translatorForLocale(locale)
+
   const { runs } = loadWorkflowRuns()
   const { items: approvals } = loadApprovalQueue([])
   const { credits } = loadCredits()
@@ -22,60 +26,63 @@ export default function OverviewPage() {
   return (
     <main data-view="overview">
       <div className="page-header">
-        <h2>Overview</h2>
-        <p className="lede">Reference deployment · Lead Generation Pro · v1.0 single-tenant, internal use</p>
+        <h2>{t('overview.title')}</h2>
+        <p className="lede">{t('overview.lede')}</p>
       </div>
       <div className="tiles">
         <div className="tile">
-          <div className="label">Pending approvals</div>
+          <div className="label">{t('overview.tile.pendingApprovals')}</div>
           <div className="value">
-            {pendingApprovals} · <Link href="/pipeline">pipeline</Link>
+            {pendingApprovals} · <Link href="/pipeline">{t('overview.link.pipeline')}</Link>
           </div>
         </div>
         <div className="tile">
-          <div className="label">Credit balance</div>
+          <div className="label">{t('overview.tile.creditBalance')}</div>
           <div className="value">
             {formatCredits(credits.balanceCredits)} ·{' '}
-            <Link href="/settings/credits">credits &amp; billing</Link>
+            <Link href="/settings/credits">{t('overview.link.credits')}</Link>
           </div>
         </div>
         <div className="tile">
-          <div className="label">Lead pool / quota</div>
+          <div className="label">{t('overview.tile.leadPool')}</div>
           <div className="value">
-            {leads.poolSize} / {leads.monthlyQuota} · <Link href="/lead">Lead agent</Link>
+            {leads.poolSize} / {leads.monthlyQuota} · <Link href="/lead">{t('overview.link.leadAgent')}</Link>
           </div>
         </div>
         <div className="tile">
-          <div className="label">Runs needing attention</div>
+          <div className="label">{t('overview.tile.runsAttention')}</div>
           <div className="value">
-            {failedRuns} · <Link href="/pipeline">pipeline</Link>
+            {failedRuns} · <Link href="/pipeline">{t('overview.link.pipeline')}</Link>
           </div>
         </div>
       </div>
       <section className="card">
         <header>
-          <h3>Agent roster</h3>
+          <h3>{t('overview.roster.title')}</h3>
           <span className="subtitle">
-            package-driven activation — agents exist only if the service package bought them ·{' '}
-            <Link href="/agents">roster detail</Link>
+            {t('overview.roster.subtitle')}{' '}
+            <Link href="/agents">{t('overview.roster.detailLink')}</Link>
           </span>
         </header>
         <ul>
           {AGENT_CATALOG.map((agent) => (
             <li key={agent.id}>
               <strong>
-                <Link href={agent.href}>{agent.name}</Link>
+                <Link href={agent.href}>{t(agent.nameKey)}</Link>
               </strong>{' '}
-              — {agent.mission.split(';')[0]}
+              — {t(agent.missionKey).split(';')[0]}
               {runs.some((run) => run.agentId === agent.id)
                 ? null
-                : ' (no runs recorded yet)'}
+                : ` ${t('overview.roster.noRuns')}`}
             </li>
           ))}
         </ul>
         <p className="lede">
-          Display names follow spec v3.2 — e.g. Agent 01 renders as {agentDisplayName('revenue-intelligence')}
-          {' '}and Agent 02 as {agentDisplayName('icp')}. Health endpoint: <code>/health</code>
+          {t('overview.displayNamesNote', {
+            agent01: agentDisplayName('revenue-intelligence', locale),
+            agent02: agentDisplayName('icp', locale),
+          })}{' '}
+          {t('overview.healthEndpoint')} <code>/health</code>
         </p>
       </section>
     </main>

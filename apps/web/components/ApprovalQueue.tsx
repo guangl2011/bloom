@@ -2,6 +2,7 @@
 
 import type { ApprovalItemView } from '../lib/view-models'
 import { formatTimestamp } from '../lib/view-models'
+import { useLocale } from '../lib/i18n/LocaleProvider'
 import { Badge, EmptyState, SectionCard } from './ui'
 import { useApprovalQueue, submitDecisionToApi, type DecideApproval } from './useApprovalQueue'
 
@@ -9,7 +10,8 @@ import { useApprovalQueue, submitDecisionToApi, type DecideApproval } from './us
  * The approval console — where every hard gate (email_send, crm_write, …)
  * waits for a named human decision. Approve/reject posts through the approval
  * gateway; nothing executes without the recorded decision (spec locked
- * decision 10).
+ * decision 10). Gate actions stay exactly Approve/Reject in both languages —
+ * no Review action (spec D2).
  */
 export function ApprovalQueue({
   initialItems,
@@ -18,6 +20,7 @@ export function ApprovalQueue({
   initialItems: ApprovalItemView[]
   submitDecision?: DecideApproval
 }) {
+  const { t } = useLocale()
   const { items, error, busyId, decide } = useApprovalQueue(initialItems, submitDecision)
 
   const pending = items.filter((item) => item.status === 'pending')
@@ -25,19 +28,26 @@ export function ApprovalQueue({
 
   return (
     <>
-      {error ? <div className="error-banner" role="alert">Decision failed: {error} — click the button again to retry.</div> : null}
-      <SectionCard title={`Pending approvals (${pending.length})`} subtitle="P0 gates — nothing executes without a recorded human decision">
+      {error ? (
+        <div className="error-banner" role="alert">
+          {t('approvals.errorBanner', { detail: error })}
+        </div>
+      ) : null}
+      <SectionCard
+        title={t('approvals.pending.title', { count: pending.length })}
+        subtitle={t('approvals.pending.subtitle')}
+      >
         {pending.length === 0 ? (
-          <EmptyState>Queue is clear — no gate actions are waiting for a decision.</EmptyState>
+          <EmptyState>{t('approvals.pending.empty')}</EmptyState>
         ) : (
           <table className="data">
             <thead>
               <tr>
-                <th>Action</th>
-                <th>Reason</th>
-                <th>Requested by</th>
-                <th>Requested (UTC)</th>
-                <th>Decision</th>
+                <th>{t('approvals.col.action')}</th>
+                <th>{t('approvals.col.reason')}</th>
+                <th>{t('approvals.col.requestedBy')}</th>
+                <th>{t('approvals.col.requestedAt')}</th>
+                <th>{t('approvals.col.decision')}</th>
               </tr>
             </thead>
             <tbody>
@@ -46,9 +56,7 @@ export function ApprovalQueue({
                   <td>
                     <Badge tone="danger">{item.action}</Badge>
                     {item.runId ? (
-                      <div className="mono">
-                        run: {item.runId}
-                      </div>
+                      <div className="mono">{t('approvals.runLabel', { runId: item.runId })}</div>
                     ) : null}
                   </td>
                   <td>
@@ -65,7 +73,7 @@ export function ApprovalQueue({
                         disabled={busyId === item.id}
                         onClick={() => void decide({ id: item.id, approved: true })}
                       >
-                        {busyId === item.id ? 'Recording…' : 'Approve'}
+                        {busyId === item.id ? t('approvals.action.recording') : t('approvals.action.approve')}
                       </button>
                       <button
                         type="button"
@@ -73,7 +81,7 @@ export function ApprovalQueue({
                         disabled={busyId === item.id}
                         onClick={() => void decide({ id: item.id, approved: false })}
                       >
-                        Reject
+                        {t('approvals.action.reject')}
                       </button>
                     </div>
                   </td>
@@ -84,16 +92,16 @@ export function ApprovalQueue({
         )}
       </SectionCard>
       {decided.length > 0 ? (
-        <SectionCard title="Recent decisions" subtitle="audit trail — agent, action, approver, decision">
+        <SectionCard title={t('approvals.recent.title')} subtitle={t('approvals.recent.subtitle')}>
           <table className="data">
             <thead>
               <tr>
-                <th>Action</th>
-                <th>Reason</th>
-                <th>Decision</th>
-                <th>Approver</th>
-                <th>Decided (UTC)</th>
-                <th>Note</th>
+                <th>{t('approvals.col.action')}</th>
+                <th>{t('approvals.col.reason')}</th>
+                <th>{t('approvals.col.decision')}</th>
+                <th>{t('approvals.col.approver')}</th>
+                <th>{t('approvals.col.decidedAt')}</th>
+                <th>{t('approvals.col.note')}</th>
               </tr>
             </thead>
             <tbody>

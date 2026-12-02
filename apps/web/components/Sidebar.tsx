@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { DASHBOARD_NAV, SETTINGS_NAV, USER_MENU, WORKFORCE_NAV } from '../lib/agents'
+import { useLocale } from '../lib/i18n/LocaleProvider'
+import type { TranslationKey } from '../lib/i18n/en'
 
-type NavItem = { href?: string; label: string }
+type NavItem = { href: string; labelKey: TranslationKey }
 
 function isActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false
@@ -24,6 +26,7 @@ function NavGroup({
   items,
   defaultOpen,
   pathname,
+  children,
 }: {
   id: string
   icon: string
@@ -31,7 +34,10 @@ function NavGroup({
   items: ReadonlyArray<NavItem>
   defaultOpen: boolean
   pathname: string | null
+  /** Optional body override — used by the user menu's language toggle. */
+  children?: ReactNode
 }) {
+  const { t } = useLocale()
   const [open, setOpen] = useState(defaultOpen)
 
   return (
@@ -52,23 +58,48 @@ function NavGroup({
         </span>
       </button>
       <div className="nav-items" id={`nav-items-${id}`} hidden={!open}>
-        {items.map((item) =>
-          item.href ? (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`nav-item${isActive(pathname, item.href) ? ' active' : ''}`}
-            >
-              {item.label}
-            </Link>
-          ) : (
-            <span key={item.label} className="nav-item nav-item--static">
-              {item.label}
-            </span>
-          ),
-        )}
+        {children ?? items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`nav-item${isActive(pathname, item.href) ? ' active' : ''}`}
+          >
+            {t(item.labelKey)}
+          </Link>
+        ))}
       </div>
     </div>
+  )
+}
+
+/**
+ * The Language menu entry — the real EN / 中文 toggle (spec art_FqHbxDaa):
+ * clicking one writes the locale cookie and refreshes the RSC tree, so the
+ * whole dashboard — server components included — switches instantly.
+ */
+function LanguageToggle() {
+  const { locale, setLocale } = useLocale()
+
+  return (
+    <span className="nav-item nav-item--static language-toggle">
+      <button
+        type="button"
+        className={`lang-btn${locale === 'en' ? ' active' : ''}`}
+        aria-pressed={locale === 'en'}
+        onClick={() => setLocale('en')}
+      >
+        EN
+      </button>
+      <span aria-hidden="true"> · </span>
+      <button
+        type="button"
+        className={`lang-btn${locale === 'zh-CN' ? ' active' : ''}`}
+        aria-pressed={locale === 'zh-CN'}
+        onClick={() => setLocale('zh-CN')}
+      >
+        中文
+      </button>
+    </span>
   )
 }
 
@@ -79,19 +110,20 @@ function NavGroup({
  * Settings + user menu.
  */
 export function Sidebar() {
+  const { t } = useLocale()
   const pathname = usePathname()
 
   return (
     <aside className="sidebar" data-component="sidebar">
       <div className="side-logo">
         <span className="dot" aria-hidden="true" />
-        Bloom <small>by Spotlize</small>
+        {t('brand.name')} <small>{t('brand.tagline')}</small>
       </div>
 
       <NavGroup
         id="dashboard"
         icon="🏠"
-        title="Dashboard"
+        title={t('nav.group.dashboard')}
         items={DASHBOARD_NAV}
         defaultOpen
         pathname={pathname}
@@ -99,7 +131,7 @@ export function Sidebar() {
       <NavGroup
         id="workforce"
         icon="⚡"
-        title="Revenue Workforce"
+        title={t('nav.group.workforce')}
         items={WORKFORCE_NAV}
         defaultOpen={false}
         pathname={pathname}
@@ -110,7 +142,7 @@ export function Sidebar() {
         <NavGroup
           id="settings"
           icon="⚙️"
-          title="Settings"
+          title={t('nav.group.settings')}
           items={SETTINGS_NAV}
           defaultOpen={false}
           pathname={pathname}
@@ -118,12 +150,32 @@ export function Sidebar() {
         <NavGroup
           id="user"
           icon="👤"
-          title="Richard"
-          items={USER_MENU}
+          title={t('nav.group.user')}
+          items={[]}
           defaultOpen={false}
           pathname={pathname}
-        />
+        >
+          <UserMenuItems />
+        </NavGroup>
       </div>
     </aside>
+  )
+}
+
+/** User-menu body — inert display entries plus the wired language toggle. */
+function UserMenuItems() {
+  const { t } = useLocale()
+  return (
+    <>
+      {USER_MENU.map((item) =>
+        item.kind === 'language' ? (
+          <LanguageToggle key="language" />
+        ) : (
+          <span key={item.labelKey} className="nav-item nav-item--static">
+            {t(item.labelKey)}
+          </span>
+        ),
+      )}
+    </>
   )
 }

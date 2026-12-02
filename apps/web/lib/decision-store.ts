@@ -19,16 +19,22 @@ export interface DecisionRecord {
 const decisions = new Map<string, DecisionRecord>()
 
 export class UnknownApprovalError extends Error {
+  readonly requestId: string
+
   constructor(id: string) {
     super(`unknown approval request: ${id}`)
     this.name = 'UnknownApprovalError'
+    this.requestId = id
   }
 }
 
 export class AlreadyDecidedError extends Error {
+  readonly requestId: string
+
   constructor(id: string) {
     super(`approval already decided: ${id}`)
     this.name = 'AlreadyDecidedError'
+    this.requestId = id
   }
 }
 

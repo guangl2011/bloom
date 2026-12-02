@@ -1,4 +1,5 @@
-import { parseDecisionInput } from '../../../../lib/decision-input'
+import { parseDecisionInput, decisionErrorText } from '../../../../lib/decision-input'
+import { getLocaleServer } from '../../../../lib/i18n'
 import { decideApproval } from '../../../../lib/approval-gateway'
 import { AlreadyDecidedError, UnknownApprovalError } from '../../../../lib/decision-store'
 
@@ -18,7 +19,10 @@ export async function POST(request: Request): Promise<Response> {
   }
   const parsed = parseDecisionInput(body)
   if (!parsed.ok) {
-    return Response.json({ error: parsed.error }, { status: 400 })
+    // Validation copy is UI-generated, so it follows the request locale
+    // (decision D1/D4); backend decision detail stays English (D3).
+    const locale = await getLocaleServer()
+    return Response.json({ error: decisionErrorText(parsed.error, locale) }, { status: 400 })
   }
 
   try {
@@ -26,10 +30,16 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(outcome)
   } catch (error) {
     if (error instanceof UnknownApprovalError) {
-      return Response.json({ error: error.message }, { status: 404 })
+      return Response.json(
+        { error: decisionErrorText('errors.unknownApproval', await getLocaleServer(), { id: error.requestId }) },
+        { status: 404 },
+      )
     }
     if (error instanceof AlreadyDecidedError) {
-      return Response.json({ error: error.message }, { status: 409 })
+      return Response.json(
+        { error: decisionErrorText('errors.alreadyDecided', await getLocaleServer(), { id: error.requestId }) },
+        { status: 409 },
+      )
     }
     // Unreachable with the mock path; guards the future service call.
     return Response.json({ error: error instanceof Error ? error.message : 'decision failed' }, { status: 502 })
